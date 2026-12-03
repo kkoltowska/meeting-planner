@@ -1,9 +1,9 @@
 # Meeting Planner
 
-A single-page meeting planner for collaborators in different time zones. No server, no accounts: everything runs in the browser.
+A single-page meeting poll for collaborators in different time zones. No server, no accounts: everything runs in the browser.
 
-- **Time zones**: add participants by city or time zone, with their working hours. A 24-hour grid shows working, early/late, and night hours for everyone, and suggests the best times. Click a time to see it in every zone, then copy invite text, download an `.ics`, or open it in Google Calendar or Outlook.
-- **Poll**: pick several days on a calendar and give each day its own start times (or add the same times to every day at once). Each time shows whether it fits everyone's working hours. Then create a poll link. Participants see the options in their own time zone, mark Yes / If needed / No, and send back a short response code.
+- **Poll**: pick several days on a calendar and give each day its own start times, or add the same times to every day at once. Choose your time zone and the meeting length, then create a poll link.
+- **Participants** open the link and see only their answer page, with every option converted to their own time zone. They mark Yes / If needed / No and send back a short response code (with an "Email it" button if you gave a reply-to address).
 - **Results**: paste the response codes to get a tally with the best option highlighted.
 
-Your participants and polls are saved in your browser (localStorage). Poll data travels inside the link itself.
+Your polls and responses are saved in your browser (localStorage). Poll data travels inside the link itself.
