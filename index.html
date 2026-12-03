@@ -123,12 +123,12 @@ footer{max-width:1200px;margin:auto;padding:0 24px 30px;color:var(--muted);font-
 <!-- ============ POLL (organiser) ============ -->
 <section class="view on" id="view-poll">
   <div class="card">
-    <h2>Poll options</h2>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Poll options</h2><button class="btn" id="new-poll">Start a new poll</button></div>
     <p class="muted small" style="margin-top:-6px">Pick one or more days in the calendar, then give each day its own start times. Participants will see every option converted to their own time zone.</p>
     <div class="row">
       <label>Poll title<input id="poll-title" placeholder="e.g. Project sync" size="28"></label>
-      <label>Your name<input id="poll-org" placeholder="Organiser"></label>
-      <label>Reply-to email (optional)<input id="poll-email" type="email" placeholder="you@uni.edu" size="24"></label>
+      <label>Your name<input id="poll-org" placeholder="e.g. Anna"></label>
+      <label>Reply-to email (optional)<input id="poll-email" type="email" placeholder="name@example.org" size="24"></label>
     </div>
     <div class="row" style="margin-top:10px">
       <label>Your time zone (times below are in this zone)<select id="reftz"></select></label>
@@ -196,7 +196,7 @@ footer{max-width:1200px;margin:auto;padding:0 24px 30px;color:var(--muted);font-
   </div>
 </section>
 </main>
-<footer>Times use your browser's built-in time zone database, so daylight-saving changes are handled. Your polls and responses are saved in this browser only.</footer>
+<footer>Times use your browser's built-in time zone database, so daylight-saving changes are handled. Your polls and responses are saved in this browser only. <button class="link" id="clear-all" style="text-decoration:underline;font-size:12px">Clear all my saved data</button></footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -412,6 +412,15 @@ $("#r-make").onclick = () => {
   if (RP.e){ const m=$("#r-mail"); m.hidden=false; m.href=`mailto:${encodeURIComponent(RP.e)}?subject=${encodeURIComponent("Availability: "+RP.t)}&body=${encodeURIComponent(`Hi${RP.o?" "+RP.o:""},\n\nMy availability for "${RP.t}":\n\n${code}\n\n(Paste this code into the Results tab of the meeting planner.)\n\n${name}`)}`; }
 };
 
+$("#new-poll").onclick = () => {
+  const P=S.poll; if ((P.slots.length||P.days.length||P.title) && !confirm("Start a new poll? This clears the title and all days and times. Responses to earlier polls stay on the Results tab until you clear them.")) return;
+  S.poll={title:"",org:P.org,email:P.email,slots:[],days:[]}; save(); $("#poll-out").hidden=true; $("#poll-link").value=""; renderPoll(); toast("New poll started");
+};
+$("#clear-all").onclick = () => {
+  if (!confirm("Remove everything this planner saved in this browser (your name, email, polls and responses)?")) return;
+  try { localStorage.removeItem("mp-state"); localStorage.removeItem("mp-name"); } catch {}
+  history.replaceState(null,"",pageUrl()); location.reload();
+};
 /* ---------- boot ---------- */
 tzOptions($("#reftz"), S.refTz);
 $("#dur").value = S.dur;
