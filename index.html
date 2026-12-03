@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Planner</title>
+<meta name="description" content="Plan meetings across time zones and run simple availability polls. Everything stays in your browser.">
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e3e6eb;
+  --accent:#3056d3; --accent-ink:#fff; --accent-soft:#e8edfc;
+  --work:#4caf7d; --edge:#f2c46d; --night:#cfd5de; --sel:#3056d3;
+  --yes:#4caf7d; --maybe:#f2c46d; --no:#e57373;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#14171d; --card:#1d2129; --ink:#e7eaf0; --muted:#98a2b3; --line:#2e3440;
+    --accent:#7d9bff; --accent-ink:#0f1320; --accent-soft:#25304d;
+    --work:#3f9b6c; --edge:#b8913f; --night:#363c48; --sel:#7d9bff; }
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:20px 24px 0;max-width:1200px;margin:auto}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;color:var(--muted)}
+nav{display:flex;gap:4px;max-width:1200px;margin:16px auto 0;padding:0 24px;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--muted);padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
+main{max-width:1200px;margin:auto;padding:20px 24px 60px}
+section.view{display:none} section.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+textarea{width:100%;min-height:90px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+input[type=number]{width:70px}
+button.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.link{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:2px 6px}
+button.link:hover{color:var(--no)}
+.muted{color:var(--muted)} .small{font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px}
+.chip b{font-weight:600}
+.chip.sugg{cursor:pointer;border:0;font:inherit;font-size:13px;color:var(--ink);padding:5px 12px}
+.chip.sugg:hover{outline:2px solid var(--accent)}
+/* grid */
+.gridwrap{overflow-x:auto;padding-bottom:6px}
+.grid{display:grid;grid-template-columns:170px repeat(48, minmax(22px,1fr));min-width:1220px;font-size:11px;user-select:none}
+.grid .name{position:sticky;left:0;background:var(--card);z-index:1;padding:4px 8px 4px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+.grid .name small{color:var(--muted);font-size:11px}
+.grid .c{height:34px;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--card);border-bottom:3px solid var(--card);cursor:pointer;position:relative;color:#1d2330}
+.grid .c.work{background:var(--work)} .grid .c.edge{background:var(--edge)} .grid .c.night{background:var(--night);color:var(--muted)}
+.grid .c.mid{box-shadow:inset 2px 0 0 var(--ink)}
+.grid .hd{height:26px;display:flex;align-items:flex-end;font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
+.grid .c.sel{outline:2px solid var(--sel);outline-offset:-2px;z-index:0;filter:saturate(1.3)}
+.grid .c.hov{filter:brightness(1.08)}
+.grid .ov{height:22px;border-bottom:0;font-weight:600;color:var(--ink);background:transparent}
+.grid .ov.all{background:var(--work);color:#1d2330}
+.grid .ov.most{background:color-mix(in srgb,var(--work) 45%,transparent)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.day{color:var(--muted);font-size:12px}
+.copybox{display:flex;gap:8px;margin-top:10px}
+.copybox input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.vote{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.vote button{font:inherit;font-size:13px;border:0;background:var(--card);color:var(--ink);padding:6px 10px;cursor:pointer;border-right:1px solid var(--line)}
+.vote button:last-child{border-right:0}
+.vote button[aria-pressed=true].y{background:var(--yes);color:#1d2330}
+.vote button[aria-pressed=true].m{background:var(--maybe);color:#1d2330}
+.vote button[aria-pressed=true].n{background:var(--no);color:#1d2330}
+.cell-y{background:color-mix(in srgb,var(--yes) 60%,transparent);text-align:center}
+.cell-m{background:color-mix(in srgb,var(--maybe) 60%,transparent);text-align:center}
+.cell-n{background:color-mix(in srgb,var(--no) 35%,transparent);text-align:center}
+.best{outline:2px solid var(--accent);outline-offset:-2px}
+.pollgrid{display:grid;grid-template-columns:290px 1fr;gap:24px;margin-top:16px}
+@media (max-width:760px){.pollgrid{grid-template-columns:1fr}}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:320px}
+.cal .wd{font-size:11px;color:var(--muted);text-align:center;padding:2px 0}
+.cal button{font:inherit;font-size:13px;aspect-ratio:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer;position:relative;padding:0}
+.cal button:hover{border-color:var(--accent)}
+.cal button.out{opacity:.35}
+.cal button.past{opacity:.3;cursor:default}
+.cal button.today{font-weight:700;text-decoration:underline}
+.cal button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cal button .n{position:absolute;top:1px;right:3px;font-size:9px;font-weight:700}
+.dayblock{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.dayblock .dh{display:flex;align-items:center;gap:8px;font-weight:600}
+.dayblock .dh .sp{flex:1}
+.tchip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.work{background:var(--work)} .dot.edge{background:var(--edge)} .dot.night{background:var(--no)}
+.addtime{display:inline-flex;gap:4px;align-items:center}
+.addtime input{padding:3px 6px;font-size:13px}
+.addtime button{padding:3px 9px;font-size:13px}
+details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
+.toast.on{opacity:1}
+.clock{font-variant-numeric:tabular-nums}
+.note{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13px}
+footer{max-width:1200px;margin:auto;padding:0 24px 30px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeting Planner</h1>
+  <p>Find a time across time zones, then poll people. Everything stays in your browser. Nothing is sent to a server.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-view="plan" aria-selected="true">1 · Time zones</button>
+  <button role="tab" data-view="poll" aria-selected="false">2 · Poll</button>
+  <button role="tab" data-view="results" aria-selected="false">3 · Results</button>
+  <button role="tab" data-view="respond" aria-selected="false" hidden id="tab-respond">Respond to poll</button>
+</nav>
+<main>
+
+<!-- ============ PLAN ============ -->
+<section class="view on" id="view-plan">
+  <div class="card">
+    <h2>Participants</h2>
+    <div class="row">
+      <label>Name or place<input id="p-name" placeholder="e.g. Anna (UQ)"></label>
+      <label>Time zone or city<input id="p-tz" list="tzlist" placeholder="e.g. Brisbane" size="26"></label>
+      <label>Working hours<span class="row" style="gap:4px"><input id="p-start" type="number" min="0" max="23" value="9"> – <input id="p-end" type="number" min="1" max="24" value="17"></span></label>
+      <button class="btn primary" id="p-add">Add</button>
+    </div>
+    <datalist id="tzlist"></datalist>
+    <div class="chips" id="people"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <label>Date<input type="date" id="date"></label>
+        <label>Show times in<select id="reftz"></select></label>
+        <label>Duration<select id="dur">
+          <option value="30">30 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label>
+        <button class="btn" id="d-prev" title="Previous day">◀</button><button class="btn" id="d-next" title="Next day">▶</button>
+      </div>
+      <button class="btn" id="share-setup">Copy setup link</button>
+    </div>
+    <div id="suggest" class="chips"></div>
+    <div class="gridwrap" style="margin-top:12px"><div class="grid" id="grid"></div></div>
+    <div class="legend"><span><i style="background:var(--work)"></i>Working hours</span><span><i style="background:var(--edge)"></i>Early / late (±2 h)</span><span><i style="background:var(--night)"></i>Night</span><span><i style="box-shadow:inset 2px 0 0 var(--ink)"></i>Midnight, new day</span><span>Click a time to select it. The bottom row counts people inside working hours.</span></div>
+  </div>
+
+  <div class="card" id="detail" hidden>
+    <h2 id="detail-h">Selected time</h2>
+    <label style="max-width:420px">Meeting title<input id="title" placeholder="e.g. Project sync"></label>
+    <table style="margin-top:10px"><thead><tr><th>Participant</th><th>Local time</th><th>Date</th><th>Time zone</th></tr></thead><tbody id="detail-rows"></tbody></table>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="to-poll">Add to poll</button>
+      <button class="btn" id="copy-text">Copy invite text</button>
+      <button class="btn" id="ics">Download .ics</button>
+      <a class="btn" id="gcal" target="_blank" rel="noopener" style="text-decoration:none">Google Calendar</a>
+      <a class="btn" id="outlook" target="_blank" rel="noopener" style="text-decoration:none">Outlook</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ POLL (organiser) ============ -->
+<section class="view" id="view-poll">
+  <div class="card">
+    <h2>Poll options</h2>
+    <p class="muted small" style="margin-top:-6px">Pick one or more days in the calendar, then give each day its own start times. You can also pick times on the Time zones tab and press <b>Add to poll</b>. Times here are in <b id="poll-tzname"></b>.</p>
+    <div class="row">
+      <label>Poll title<input id="poll-title" placeholder="e.g. Project sync" size="28"></label>
+      <label>Your name<input id="poll-org" placeholder="Organiser"></label>
+      <label>Reply-to email (optional)<input id="poll-email" type="email" placeholder="you@uni.edu" size="24"></label>
+    </div>
+    <div class="pollgrid">
+      <div>
+        <div class="cal-head"><button class="btn" id="cal-prev" aria-label="Previous month">◀</button><b id="cal-month"></b><button class="btn" id="cal-next" aria-label="Next month">▶</button></div>
+        <div class="cal" id="cal"></div>
+        <p class="small muted">Click days to select or unselect them. The small number shows how many times a day has.</p>
+      </div>
+      <div>
+        <div class="row" style="margin-bottom:12px">
+          <label>Same times for every selected day<input id="bulk-times" placeholder="e.g. 09:00, 14:30" size="20"></label>
+          <button class="btn" id="bulk-add">Add to all days</button>
+        </div>
+        <div id="days"></div>
+        <p class="muted small" id="days-empty">No days selected yet. Click days in the calendar.</p>
+        <div class="legend"><span><span class="dot work"></span> everyone in working hours</span><span><span class="dot edge"></span> someone early/late</span><span><span class="dot night"></span> someone at night</span><span>Hover a time to see everyone's local time.</span></div>
+      </div>
+    </div>
+    <details id="all-opts"><summary>All options (<span id="opt-count">0</span>) in participants' time zones</summary>
+      <table style="margin-top:8px"><thead><tr><th>#</th><th>Option</th><th>For participants</th><th></th></tr></thead><tbody id="slots"></tbody></table>
+    </details>
+  </div>
+  <div class="card">
+    <h2>Share the poll</h2>
+    <button class="btn primary" id="make-poll">Create poll link</button>
+    <div id="poll-out" hidden>
+      <div class="copybox"><input id="poll-link" readonly><button class="btn" data-copy="#poll-link">Copy</button></div>
+      <p class="small muted">Send this link to participants. Each person sees the options in their own time zone, marks what works, and sends you back a short response code. Paste the codes on the <b>Results</b> tab.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="view" id="view-results">
+  <div class="card">
+    <h2>Collect responses</h2>
+    <p class="muted small" style="margin-top:-6px" id="res-pollinfo"></p>
+    <textarea id="res-in" placeholder="Paste response codes here (one or many, e.g. straight from emails)…"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="res-add">Add responses</button><button class="btn" id="res-clear">Clear all responses</button>
+      <label style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">Show times in <select id="res-tz"></select></label></div>
+    <p class="small" id="res-msg"></p>
+  </div>
+  <div class="card"><h2>Tally</h2><div style="overflow-x:auto"><table id="res-table"></table></div></div>
+</section>
+
+<!-- ============ RESPOND (participant) ============ -->
+<section class="view" id="view-respond">
+  <div class="card">
+    <h2 id="r-title">Poll</h2>
+    <p class="muted small" id="r-sub" style="margin-top:-6px"></p>
+    <div class="row">
+      <label>Your name<input id="r-name" placeholder="Your name"></label>
+      <label>Your time zone<select id="r-tz"></select></label>
+    </div>
+    <table style="margin-top:14px"><thead><tr><th>Option</th><th>Your time</th><th>Organiser's time</th><th>Can you make it?</th></tr></thead><tbody id="r-rows"></tbody></table>
+    <label style="margin-top:12px">Comment (optional)<input id="r-comment" placeholder="e.g. I'd prefer mornings"></label>
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="r-make">Create my response</button></div>
+    <div id="r-out" hidden>
+      <div class="copybox"><input id="r-code" readonly><button class="btn" data-copy="#r-code">Copy</button><a class="btn primary" id="r-mail" style="text-decoration:none" hidden>Email it</a></div>
+      <p class="small muted">Send this code to the organiser (email, chat, anything). Nothing is stored online.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>Times use your browser's built-in time zone database, so daylight-saving changes are handled. Your participants and polls are saved in this browser only.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const MIN = 60e3, HALF = 30 * MIN;
+const LOCAL_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+/* ---------- city aliases (IANA zones are also accepted) ---------- */
+const ALIASES = {
+  "uppsala":"Europe/Stockholm","stockholm":"Europe/Stockholm","gothenburg":"Europe/Stockholm","lund":"Europe/Stockholm","umea":"Europe/Stockholm","sweden":"Europe/Stockholm",
+  "oslo":"Europe/Oslo","copenhagen":"Europe/Copenhagen","helsinki":"Europe/Helsinki","reykjavik":"Atlantic/Reykjavik",
+  "london":"Europe/London","oxford":"Europe/London","cambridge uk":"Europe/London","edinburgh":"Europe/London","dublin":"Europe/Dublin",
+  "paris":"Europe/Paris","berlin":"Europe/Berlin","heidelberg":"Europe/Berlin","munich":"Europe/Berlin","amsterdam":"Europe/Amsterdam","leiden":"Europe/Amsterdam",
+  "brussels":"Europe/Brussels","zurich":"Europe/Zurich","geneva":"Europe/Zurich","basel":"Europe/Zurich","vienna":"Europe/Vienna","madrid":"Europe/Madrid","barcelona":"Europe/Madrid",
+  "rome":"Europe/Rome","milan":"Europe/Rome","lisbon":"Europe/Lisbon","prague":"Europe/Prague","warsaw":"Europe/Warsaw","krakow":"Europe/Warsaw","athens":"Europe/Athens","istanbul":"Europe/Istanbul",
+  "new york":"America/New_York","boston":"America/New_York","cambridge ma":"America/New_York","washington":"America/New_York","toronto":"America/Toronto","montreal":"America/Toronto",
+  "chicago":"America/Chicago","houston":"America/Chicago","denver":"America/Denver","san francisco":"America/Los_Angeles","stanford":"America/Los_Angeles","los angeles":"America/Los_Angeles",
+  "seattle":"America/Los_Angeles","vancouver":"America/Vancouver","sao paulo":"America/Sao_Paulo","mexico city":"America/Mexico_City",
+  "brisbane":"Australia/Brisbane","queensland":"Australia/Brisbane","uq":"Australia/Brisbane","sydney":"Australia/Sydney","melbourne":"Australia/Melbourne","adelaide":"Australia/Adelaide","perth":"Australia/Perth","auckland":"Pacific/Auckland",
+  "tokyo":"Asia/Tokyo","kyoto":"Asia/Tokyo","seoul":"Asia/Seoul","beijing":"Asia/Shanghai","shanghai":"Asia/Shanghai","hong kong":"Asia/Hong_Kong","singapore":"Asia/Singapore","taipei":"Asia/Taipei",
+  "delhi":"Asia/Kolkata","mumbai":"Asia/Kolkata","bangalore":"Asia/Kolkata","india":"Asia/Kolkata","dubai":"Asia/Dubai","tel aviv":"Asia/Jerusalem","cape town":"Africa/Johannesburg","johannesburg":"Africa/Johannesburg","nairobi":"Africa/Nairobi",
+  "utc":"UTC","gmt":"UTC"
+};
+const ALL_TZ = (Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : Object.values(ALIASES));
+function resolveTz(s){
+  s = (s||"").trim(); if(!s) return null;
+  const k = s.toLowerCase();
+  if (ALIASES[k]) return ALIASES[k];
+  const exact = ALL_TZ.find(z => z.toLowerCase() === k); if (exact) return exact;
+  const city = ALL_TZ.find(z => z.split("/").pop().replace(/_/g," ").toLowerCase() === k); if (city) return city;
+  try { return new Intl.DateTimeFormat("en", {timeZone:s}).resolvedOptions().timeZone; } catch { return null; }
+}
+
+/* ---------- time zone maths ---------- */
+const fmtCache = {};
+function partsFmt(tz){ return fmtCache[tz] ||= new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",weekday:"short"}); }
+function parts(ts, tz){ const p={}; partsFmt(tz).formatToParts(ts).forEach(x=>p[x.type]=x.value); return {y:+p.year,m:+p.month,d:+p.day,h:(+p.hour)%24,mi:+p.minute,s:+p.second,wd:p.weekday}; }
+function offset(tz, ts){ const p=parts(ts,tz); return Date.UTC(p.y,p.m-1,p.d,p.h,p.mi,p.s) - Math.floor(ts/1000)*1000; }
+function zonedToUtc(y,m,d,h,mi,tz){ const g=Date.UTC(y,m-1,d,h,mi); let t=g-offset(tz,g); const o=offset(tz,t); if (g-o!==t) t=g-o; return t; }
+function offLabel(tz, ts){ const o=Math.round(offset(tz,ts)/MIN); const s=o<0?"−":"+", a=Math.abs(o); return "UTC"+s+Math.floor(a/60)+(a%60?":"+String(a%60).padStart(2,"0"):""); }
+const pad = n => String(n).padStart(2,"0");
+function hm(ts,tz){ const p=parts(ts,tz); return pad(p.h)+":"+pad(p.mi); }
+function dayStr(ts,tz){ return new Intl.DateTimeFormat("en-GB",{timeZone:tz,weekday:"short",day:"numeric",month:"short"}).format(ts); }
+function dayKey(ts,tz){ const p=parts(ts,tz); return Date.UTC(p.y,p.m-1,p.d); }
+function dayDiff(ts,tz,ref){ return Math.round((dayKey(ts,tz)-dayKey(ts,ref))/864e5); }
+function tzShort(tz){ return tz.split("/").pop().replace(/_/g," "); }
+function isoDate(ts,tz){ const p=parts(ts,tz); return `${p.y}-${pad(p.m)}-${pad(p.d)}`; }
+function utcStamp(ts){ return new Date(ts).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""); }
+
+/* ---------- state ---------- */
+const DEFAULT = { people:[{name:"Me",tz:LOCAL_TZ,start:9,end:17}], refTz:LOCAL_TZ, date:isoDate(Date.now(),LOCAL_TZ), dur:60, sel:null, title:"",
+  poll:{title:"",org:"",email:"",slots:[],days:[]}, sentPoll:null, responses:{} };
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
+let S;
+try { S = Object.assign(structuredClone(DEFAULT), JSON.parse(store.get("mp-state")||"{}")); } catch { S = structuredClone(DEFAULT); }
+const save = () => store.set("mp-state", JSON.stringify(S));
+S.poll.days ||= [];
+
+/* ---------- encoding for links ---------- */
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
+function hashId(str){ let h=5381; for (const c of str) h=((h<<5)+h+c.charCodeAt(0))>>>0; return h.toString(36); }
+const pageUrl = () => location.href.split("#")[0];
+
+/* ---------- ui helpers ---------- */
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),1800); }
+async function copy(text){ try{ await navigator.clipboard.writeText(text); toast("Copied"); } catch { prompt("Copy this:", text); } }
+document.addEventListener("click", e => { const b=e.target.closest("[data-copy]"); if (b) copy($(b.dataset.copy).value); });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function tzOptions(sel, value, extra=[]){
+  const zones = [...new Set([...extra, LOCAL_TZ, ...ALL_TZ])];
+  sel.innerHTML = zones.map(z=>`<option value="${z}">${z.replace(/_/g," ")} (${offLabel(z,Date.now())})</option>`).join("");
+  sel.value = value;
+}
+function showView(v){
+  $$("nav button").forEach(b=>b.setAttribute("aria-selected", b.dataset.view===v));
+  $$("section.view").forEach(s=>s.classList.toggle("on", s.id==="view-"+v));
+  if (v==="poll") renderPoll(); if (v==="results") renderResults();
+}
+$$("nav button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+
+/* ---------- PLAN ---------- */
+$("#tzlist").innerHTML = [...Object.keys(ALIASES).map(a=>a.replace(/\b\w/g,c=>c.toUpperCase())), ...ALL_TZ].map(z=>`<option value="${z}">`).join("");
+
+function dayStart(){ const [y,m,d]=S.date.split("-").map(Number); return zonedToUtc(y,m,d,0,0,S.refTz); }
+function cellClass(p, ts){ const q=parts(ts,p.tz), h=q.h+q.mi/60;
+  const inR=(a,b)=> a<=b ? (h>=a && h<b) : (h>=a || h<b);
+  if (inR(p.start,p.end)) return "work";
+  if (inR((p.start-2+24)%24,p.start) || inR(p.end,(p.end+2)%24 || 24)) return "edge";
+  return "night"; }
+
+function renderPeople(){
+  $("#people").innerHTML = S.people.map((p,i)=>`<span class="chip"><b>${esc(p.name)}</b> ${esc(tzShort(p.tz))} · <span class="clock" data-tz="${p.tz}"></span> · ${p.start}–${p.end}h <button class="link" data-del="${i}" title="Remove" aria-label="Remove ${esc(p.name)}">✕</button></span>`).join("");
+  $$("[data-del]").forEach(b=>b.onclick=()=>{ S.people.splice(+b.dataset.del,1); save(); renderAll(); });
+  tick();
+}
+function tick(){ $$(".clock").forEach(c=>c.textContent=hm(Date.now(),c.dataset.tz)+" now"); }
+setInterval(tick, 30e3);
+
+function renderGrid(){
+  const base = dayStart(), n = 48, span = S.dur/30, g = $("#grid");
+  const ts = i => base + i*HALF;
+  let h = `<div class="name hd"><span>${esc(tzShort(S.refTz))}</span></div>`;
+  for (let i=0;i<n;i++) h += `<div class="hd">${i%2===0?parts(ts(i),S.refTz).h:""}</div>`;
+  const counts = Array(n).fill(0);
+  S.people.forEach(p=>{
+    h += `<div class="name" title="${esc(p.tz)}">${esc(p.name)}<small>${esc(tzShort(p.tz))} · ${offLabel(p.tz,base+12*3600e3)}</small></div>`;
+    for (let i=0;i<n;i++){
+      const t=ts(i), q=parts(t,p.tz), cls=cellClass(p,t); if (cls==="work") counts[i]++;
+      const label = i%2===0 ? q.h + (q.mi===30?"½":q.mi===45?"¾":q.mi===15?"¼":"") : "";
+      const mid = q.h===0 && q.mi<30 ? " mid":"";
+      h += `<div class="c ${cls}${mid}" data-i="${i}" title="${esc(p.name)}: ${dayStr(t,p.tz)} ${hm(t,p.tz)}">${label}</div>`;
+    }
+  });
+  h += `<div class="name"><b style="font-size:12px">Available</b></div>`;
+  const N = S.people.length;
+  for (let i=0;i<n;i++){ const c=counts[i]; h += `<div class="c ov ${c===N&&N?"all":c>=N-1&&N>2?"most":""}" data-i="${i}" title="${c}/${N} in working hours">${c}</div>`; }
+  g.innerHTML = h;
+  // selection
+  if (S.sel!=null) $$(".grid .c").forEach(c=>{ const i=+c.dataset.i; if (i>=S.sel && i<S.sel+span) c.classList.add("sel"); });
+  g.onclick = e => { const c=e.target.closest(".c"); if (!c) return; S.sel = Math.min(+c.dataset.i, n-span); save(); renderGrid(); renderDetail(); };
+  g.onmouseover = e => { const c=e.target.closest(".c"); $$(".grid .hov").forEach(x=>x.classList.remove("hov")); if (c) $$(`.grid .c[data-i="${c.dataset.i}"]`).forEach(x=>x.classList.add("hov")); };
+  // suggestions
+  const fits = [];
+  for (let i=0;i+span<=n;i++){
+    let cost=0; for (let k=0;k<span;k++) S.people.forEach(p=>{ const cl=cellClass(p,ts(i+k)); cost += cl==="work"?0:cl==="edge"?1:4; });
+    fits.push({i,cost});
+  }
+  fits.sort((a,b)=>a.cost-b.cost || a.i-b.i);
+  const picks=[]; for (const f of fits){ if (picks.length>=4) break; if (picks.some(p=>Math.abs(p.i-f.i)<span)) continue; picks.push(f); }
+  const best = picks.length && picks[0].cost===0;
+  $("#suggest").innerHTML = (N<2 ? `<span class="muted small">Add participants to see suggested times.</span>` :
+    `<span class="muted small" style="align-self:center">${best?"Times inside everyone's working hours:":"No time fits everyone's working hours. Least-bad options:"}</span>` +
+    picks.filter(p=>!best||p.cost===0).map(p=>`<button class="chip sugg" data-i="${p.i}">${hm(ts(p.i),S.refTz)}–${hm(ts(p.i)+S.dur*MIN,S.refTz)}</button>`).join(""));
+  $$("#suggest .sugg").forEach(b=>b.onclick=()=>{ S.sel=+b.dataset.i; save(); renderGrid(); renderDetail(); });
+}
+
+function selTs(){ return S.sel==null ? null : dayStart() + S.sel*HALF; }
+function renderDetail(){
+  const t = selTs(); $("#detail").hidden = t==null; if (t==null) return;
+  const e = t + S.dur*MIN;
+  $("#detail-h").textContent = `Selected: ${dayStr(t,S.refTz)}, ${hm(t,S.refTz)}–${hm(e,S.refTz)} (${tzShort(S.refTz)})`;
+  $("#title").value = S.title;
+  $("#detail-rows").innerHTML = S.people.map(p=>{ const dd=dayDiff(t,p.tz,S.refTz), cl=cellClass(p,t);
+    return `<tr><td>${esc(p.name)}</td><td><b>${hm(t,p.tz)}–${hm(e,p.tz)}</b> ${cl!=="work"?`<span class="small" style="color:${cl==="edge"?"var(--edge)":"var(--no)"}">● ${cl==="edge"?"outside hours":"night"}</span>`:""}</td><td class="day">${dayStr(t,p.tz)}${dd?` (${dd>0?"+":""}${dd} day)`:""}</td><td class="day">${esc(p.tz)} · ${offLabel(p.tz,t)}</td></tr>`; }).join("");
+  const title = S.title || "Meeting", body = inviteText(t);
+  $("#gcal").href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${utcStamp(t)}/${utcStamp(e)}&details=${encodeURIComponent(body)}`;
+  $("#outlook").href = `https://outlook.office.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(title)}&startdt=${new Date(t).toISOString()}&enddt=${new Date(e).toISOString()}&body=${encodeURIComponent(body)}`;
+}
+function inviteText(t){
+  const e=t+S.dur*MIN, zones=[...new Set([S.refTz, ...S.people.map(p=>p.tz)])];
+  return `${S.title||"Meeting"}\n\n` + zones.map(z=>`${hm(t,z)}–${hm(e,z)}  ${dayStr(t,z)}  ${tzShort(z)} (${offLabel(z,t)})`).join("\n");
+}
+$("#title").oninput = e => { S.title=e.target.value; save(); renderDetail(); };
+$("#copy-text").onclick = () => copy(inviteText(selTs()));
+$("#ics").onclick = () => {
+  const t=selTs(), e=t+S.dur*MIN;
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Meeting Planner//EN","BEGIN:VEVENT",`UID:${t}-${Math.random().toString(36).slice(2)}@meeting-planner`,`DTSTAMP:${utcStamp(Date.now())}`,
+    `DTSTART:${utcStamp(t)}`,`DTEND:${utcStamp(e)}`,`SUMMARY:${(S.title||"Meeting").replace(/[,;]/g,"\\$&")}`,`DESCRIPTION:${inviteText(t).replace(/[,;]/g,"\\$&").replace(/\n/g,"\\n")}`,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"})); a.download=(S.title||"meeting").replace(/\W+/g,"-")+".ics"; a.click();
+};
+$("#to-poll").onclick = () => { const t=selTs(); if (!S.poll.slots.includes(t)) S.poll.slots.push(t); S.poll.slots.sort((a,b)=>a-b); if (!S.poll.title) S.poll.title=S.title; save(); toast(`Added to poll (${S.poll.slots.length} options)`); };
+
+function addPerson(){
+  const tz = resolveTz($("#p-tz").value); if (!tz) { toast("Unknown time zone. Try a city or e.g. Europe/Stockholm"); $("#p-tz").focus(); return; }
+  const name = $("#p-name").value.trim() || tzShort(tz);
+  const start=Math.max(0,Math.min(23,+$("#p-start").value||9)), end=Math.max(1,Math.min(24,+$("#p-end").value||17));
+  S.people.push({name,tz,start,end}); save(); $("#p-name").value=$("#p-tz").value=""; $("#p-name").focus(); renderAll();
+}
+$("#p-add").onclick = addPerson;
+["#p-name","#p-tz"].forEach(s=>$(s).addEventListener("keydown",e=>{ if (e.key==="Enter") addPerson(); }));
+$("#date").onchange = e => { if (e.target.value){ S.date=e.target.value; S.sel=null; save(); renderAll(); } };
+$("#reftz").onchange = e => { S.refTz=e.target.value; S.sel=null; save(); renderAll(); };
+$("#dur").onchange = e => { S.dur=+e.target.value; save(); renderAll(); };
+function shiftDay(n){ const d=new Date(S.date+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); S.date=d.toISOString().slice(0,10); S.sel=null; save(); renderAll(); }
+$("#d-prev").onclick=()=>shiftDay(-1); $("#d-next").onclick=()=>shiftDay(1);
+$("#share-setup").onclick = () => copy(pageUrl()+"#s="+enc({p:S.people,z:S.refTz,d:S.date,u:S.dur,t:S.title}));
+
+/* ---------- POLL (organiser) ---------- */
+let calMonth = S.date.slice(0,7);
+function slotFit(t){ let w="work"; for (const p of S.people) for (let k=0;k<S.dur;k+=30){ const c=cellClass(p,t+k*MIN); if (c==="night") return "night"; if (c==="edge") w="edge"; } return w; }
+function slotsByDay(){ const m={}; S.poll.slots.forEach(t=>{ (m[isoDate(t,S.refTz)] ||= []).push(t); }); return m; }
+function addSlot(d, tm){
+  const mt=/^(\d{1,2})[:.]?(\d{2})?$/.exec(tm.trim()); if (!mt) return false;
+  const hh=+mt[1], mi=+(mt[2]||0); if (hh>23||mi>59) return false;
+  const [y,m,dd]=d.split("-").map(Number), t=zonedToUtc(y,m,dd,hh,mi,S.refTz);
+  if (!S.poll.slots.includes(t)) S.poll.slots.push(t); S.poll.slots.sort((a,b)=>a-b); return true;
+}
+function pollDays(){ return [...new Set([...S.poll.days, ...Object.keys(slotsByDay())])].sort(); }
+function renderCal(){
+  const [y,m]=calMonth.split("-").map(Number), first=new Date(Date.UTC(y,m-1,1));
+  $("#cal-month").textContent = first.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
+  const lead=(first.getUTCDay()+6)%7, today=isoDate(Date.now(),S.refTz), sel=new Set(pollDays()), by=slotsByDay();
+  let h=["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>`<div class="wd">${d}</div>`).join("");
+  for (let i=0;i<42;i++){
+    const d=new Date(Date.UTC(y,m-1,1+i-lead)), iso=d.toISOString().slice(0,10), past=iso<today;
+    if (i>=35 && d.getUTCMonth()!==m-1) break;
+    h+=`<button data-day="${iso}" class="${d.getUTCMonth()!==m-1?"out ":""}${past?"past ":""}${iso===today?"today ":""}${sel.has(iso)?"on":""}" ${past?"disabled":""} aria-pressed="${sel.has(iso)}" aria-label="${iso}">${d.getUTCDate()}${by[iso]?`<span class="n">${by[iso].length}</span>`:""}</button>`;
+  }
+  $("#cal").innerHTML=h;
+  $$("#cal [data-day]").forEach(b=>b.onclick=()=>toggleDay(b.dataset.day));
+}
+function toggleDay(iso){
+  const P=S.poll, has=pollDays().includes(iso);
+  if (has){ const n=(slotsByDay()[iso]||[]).length;
+    if (n && !confirm(`Remove ${iso} and its ${n} time${n>1?"s":""}?`)) return;
+    P.days=P.days.filter(d=>d!==iso); P.slots=P.slots.filter(t=>isoDate(t,S.refTz)!==iso);
+  } else P.days.push(iso);
+  save(); renderPoll();
+}
+function renderPoll(){
+  const P=S.poll; P.days ||= [];
+  $("#poll-title").value=P.title; $("#poll-org").value=P.org; $("#poll-email").value=P.email;
+  $("#poll-tzname").textContent = S.refTz.replace(/_/g," ");
+  renderCal();
+  const by=slotsByDay(), days=pollDays();
+  const tip = t => S.people.map(p=>`${p.name}: ${dayStr(t,p.tz)} ${hm(t,p.tz)}`).join("\n");
+  $("#days").innerHTML = days.map(d=>{ const [y,m,dd]=d.split("-").map(Number), t0=zonedToUtc(y,m,dd,12,0,S.refTz);
+    return `<div class="dayblock"><div class="dh">${dayStr(t0,S.refTz)}<span class="sp"></span><button class="link" data-dday="${d}" aria-label="Remove day">✕</button></div>
+    <div class="chips" style="margin-top:8px">${(by[d]||[]).map(t=>`<span class="tchip" title="${esc(tip(t))}"><span class="dot ${slotFit(t)}"></span>${hm(t,S.refTz)}–${hm(t+S.dur*MIN,S.refTz)}<button class="link" data-tdel="${t}" aria-label="Remove time">✕</button></span>`).join("")}
+    <span class="addtime"><input type="time" step="900" data-tin="${d}" value=""><button class="btn" data-tadd="${d}">+ Add time</button></span></div></div>`; }).join("");
+  $("#days-empty").hidden = days.length>0;
+  $$("[data-dday]").forEach(b=>b.onclick=()=>toggleDay(b.dataset.dday));
+  $$("[data-tdel]").forEach(b=>b.onclick=()=>{ P.slots=P.slots.filter(t=>t!==+b.dataset.tdel); if (!P.days.includes(isoDate(+b.dataset.tdel,S.refTz))) P.days.push(isoDate(+b.dataset.tdel,S.refTz)); save(); renderPoll(); });
+  const addFrom = d => { const inp=$(`[data-tin="${d}"]`); if (!inp.value) { inp.focus(); return; } addSlot(d, inp.value); save(); renderPoll(); $(`[data-tin="${d}"]`)?.focus(); };
+  $$("[data-tadd]").forEach(b=>b.onclick=()=>addFrom(b.dataset.tadd));
+  $$("[data-tin]").forEach(i=>i.onkeydown=e=>{ if (e.key==="Enter") addFrom(i.dataset.tin); });
+  const zones=[...new Set(S.people.map(p=>p.tz))].filter(z=>z!==S.refTz);
+  $("#opt-count").textContent=P.slots.length;
+  $("#slots").innerHTML = P.slots.map((t,i)=>`<tr><td>${i+1}</td><td><b>${dayStr(t,S.refTz)}, ${hm(t,S.refTz)}–${hm(t+S.dur*MIN,S.refTz)}</b></td>
+    <td class="day">${zones.map(z=>`${tzShort(z)} ${hm(t,z)}${dayDiff(t,z,S.refTz)?` (${dayStr(t,z)})`:""}`).join(" · ")||"—"}</td>
+    <td><button class="link" data-sdel="${i}" aria-label="Remove option">✕</button></td></tr>`).join("");
+  $$("[data-sdel]").forEach(b=>b.onclick=()=>{ P.slots.splice(+b.dataset.sdel,1); save(); renderPoll(); });
+}
+["title","org","email"].forEach(k=>$("#poll-"+k).oninput=e=>{ S.poll[k]=e.target.value; save(); });
+$("#cal-prev").onclick=()=>{ const [y,m]=calMonth.split("-").map(Number), d=new Date(Date.UTC(y,m-2,1)); calMonth=d.toISOString().slice(0,7); renderCal(); };
+$("#cal-next").onclick=()=>{ const [y,m]=calMonth.split("-").map(Number), d=new Date(Date.UTC(y,m,1)); calMonth=d.toISOString().slice(0,7); renderCal(); };
+$("#bulk-add").onclick=()=>{
+  const days=pollDays(); if (!days.length){ toast("Select days in the calendar first"); return; }
+  const times=$("#bulk-times").value.split(/[,;\s]+/).filter(Boolean); if (!times.length){ $("#bulk-times").focus(); return; }
+  const bad=times.filter(tm=>!/^(\d{1,2})[:.]?(\d{2})?$/.test(tm));
+  if (bad.length){ toast("Couldn't read: "+bad.join(", ")); return; }
+  days.forEach(d=>times.forEach(tm=>addSlot(d,tm))); $("#bulk-times").value=""; save(); renderPoll();
+  toast(`Added ${times.length} time${times.length>1?"s":""} to ${days.length} day${days.length>1?"s":""}`);
+};
+$("#bulk-times").onkeydown=e=>{ if (e.key==="Enter") $("#bulk-add").click(); };
+$("#make-poll").onclick = () => {
+  const P=S.poll; if (!P.slots.length) { toast("Add at least one option first"); return; }
+  const data={t:P.title||"Meeting",o:P.org,e:P.email,z:S.refTz,d:S.dur,s:P.slots.map(t=>t/MIN)};
+  data.id = hashId(JSON.stringify(data));
+  S.sentPoll = data; S.responses[data.id] ||= {}; save();
+  $("#poll-link").value = pageUrl()+"#poll="+enc(data); $("#poll-out").hidden=false; toast("Poll link ready");
+};
+
+/* ---------- RESULTS ---------- */
+function renderResults(){
+  const P=S.sentPoll;
+  if (!P){ $("#res-pollinfo").textContent="Create a poll link on the Poll tab first. Responses are matched to your latest poll."; $("#res-table").innerHTML=""; return; }
+  if (!$("#res-tz").options.length) tzOptions($("#res-tz"), P.z, [P.z]);
+  const tz=$("#res-tz").value||P.z;
+  const R=S.responses[P.id]||{}, names=Object.keys(R);
+  $("#res-pollinfo").textContent = `Poll: “${P.t}”, ${P.s.length} options, ${names.length} response${names.length===1?"":"s"}.`;
+  if (!names.length){ $("#res-table").innerHTML=`<tr><td class="muted">No responses yet.</td></tr>`; return; }
+  const score = P.s.map((_,i)=>({y:names.filter(n=>R[n].v[i]==="y").length, m:names.filter(n=>R[n].v[i]==="m").length}));
+  const top = Math.max(...score.map(s=>s.y*2+s.m));
+  const bestIdx = score.map((s,i)=>s.y*2+s.m===top?i:-1).filter(i=>i>=0);
+  let h = `<thead><tr><th>Name</th>${P.s.map((m,i)=>{const t=m*MIN; return `<th class="${bestIdx.includes(i)?"best":""}">${dayStr(t,tz)}<br>${hm(t,tz)}</th>`;}).join("")}<th>Comment</th></tr></thead><tbody>`;
+  h += names.map(n=>`<tr><td>${esc(n)} <button class="link" data-rdel="${esc(n)}" aria-label="Remove response">✕</button></td>${P.s.map((_,i)=>{const v=R[n].v[i]||"n"; return `<td class="cell-${v}">${{y:"✓",m:"(✓)",n:"✕"}[v]}</td>`;}).join("")}<td class="small">${esc(R[n].c||"")}</td></tr>`).join("");
+  h += `<tr><th>Total</th>${score.map((s,i)=>`<th class="${bestIdx.includes(i)?"best":""}">${s.y} yes${s.m?` + ${s.m} maybe`:""}</th>`).join("")}<th></th></tr></tbody>`;
+  $("#res-table").innerHTML = h;
+  $$("[data-rdel]").forEach(b=>b.onclick=()=>{ delete S.responses[P.id][b.dataset.rdel]; save(); renderResults(); });
+}
+$("#res-tz").onchange = renderResults;
+$("#res-add").onclick = () => {
+  const P=S.sentPoll; if (!P){ toast("Create a poll first"); return; }
+  const codes = $("#res-in").value.match(/MP1\.[0-9a-z]+\.[\w-]+/g) || [];
+  let ok=0, other=0, bad=0;
+  codes.forEach(c=>{ const [,id,b]=c.split("."); if (id!==P.id){ other++; return; }
+    try { const r=dec(b); if (typeof r.n!=="string"||typeof r.v!=="string") throw 0; S.responses[P.id][r.n.slice(0,60)]={v:r.v,c:r.c||""}; ok++; } catch { bad++; } });
+  save(); $("#res-in").value="";
+  $("#res-msg").textContent = codes.length ? `Added ${ok}.` + (other?` ${other} belong to a different poll.`:"") + (bad?` ${bad} could not be read.`:"") : "No response codes found. They start with MP1.";
+  renderResults();
+};
+$("#res-clear").onclick = () => { if (S.sentPoll && confirm("Remove all responses for this poll?")) { S.responses[S.sentPoll.id]={}; save(); renderResults(); } };
+
+/* ---------- RESPOND (participant) ---------- */
+let RP=null, votes=[];
+function openRespond(data){
+  RP=data; votes=data.s.map(()=>null);
+  $("#tab-respond").hidden=false; showView("respond");
+  $("#r-title").textContent = data.t;
+  $("#r-sub").textContent = `${data.o?data.o+" asks":"Please mark"} which times work for you. Duration: ${data.d} min.`;
+  tzOptions($("#r-tz"), LOCAL_TZ); $("#r-tz").onchange=renderRespond;
+  $("#r-name").value = store.get("mp-name")||"";
+  renderRespond();
+}
+function renderRespond(){
+  const tz=$("#r-tz").value, d=RP.d;
+  $("#r-rows").innerHTML = RP.s.map((m,i)=>{ const t=m*MIN;
+    return `<tr><td>${i+1}</td><td><b>${dayStr(t,tz)}, ${hm(t,tz)}–${hm(t+d*MIN,tz)}</b></td><td class="day">${dayStr(t,RP.z)}, ${hm(t,RP.z)} ${tzShort(RP.z)}</td>
+    <td><span class="vote" role="group">${[["y","Yes"],["m","If needed"],["n","No"]].map(([k,l])=>`<button class="${k}" data-v="${i}:${k}" aria-pressed="${votes[i]===k}">${l}</button>`).join("")}</span></td></tr>`; }).join("");
+  $$("[data-v]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.v.split(":"); votes[+i]=k; renderRespond(); });
+}
+$("#r-make").onclick = () => {
+  const name=$("#r-name").value.trim(); if (!name){ toast("Please enter your name"); $("#r-name").focus(); return; }
+  store.set("mp-name", name);
+  const code = `MP1.${RP.id}.${enc({n:name,v:votes.map(v=>v||"n").join(""),c:$("#r-comment").value.trim()})}`;
+  $("#r-code").value=code; $("#r-out").hidden=false;
+  if (RP.e){ const m=$("#r-mail"); m.hidden=false; m.href=`mailto:${encodeURIComponent(RP.e)}?subject=${encodeURIComponent("Availability: "+RP.t)}&body=${encodeURIComponent(`Hi${RP.o?" "+RP.o:""},\n\nMy availability for "${RP.t}":\n\n${code}\n\n(Paste this code into the Results tab of the meeting planner.)\n\n${name}`)}`; }
+};
+
+/* ---------- boot ---------- */
+function renderAll(){
+  $("#date").value=S.date; $("#dur").value=S.dur;
+  const zones=[...new Set(S.people.map(p=>p.tz))];
+  tzOptions($("#reftz"), S.refTz, zones);
+  renderPeople(); renderGrid(); renderDetail();
+}
+function route(){
+  const h=location.hash.slice(1);
+  if (h.startsWith("poll=")){ try { openRespond(dec(h.slice(5))); return; } catch { toast("This poll link is damaged"); } }
+  if (h.startsWith("s=")){ try { const d=dec(h.slice(2));
+      if (confirm("Load the shared participant list? This replaces your current one.")){ Object.assign(S,{people:d.p,refTz:d.z||S.refTz,date:d.d||S.date,dur:d.u||S.dur,title:d.t||"",sel:null}); save(); }
+      history.replaceState(null,"",pageUrl()); } catch { toast("This setup link is damaged"); } }
+}
+renderAll(); route();
+</script>
+</body>
+</html>
