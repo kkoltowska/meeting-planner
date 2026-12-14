@@ -4,260 +4,279 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meeting Planner</title>
-<meta name="description" content="Plan meetings across time zones and run simple availability polls. Everything stays in your browser.">
+<meta name="description" content="Pick days and times, send one link, and see when everyone can meet, in every time zone. Nothing is stored online.">
 <style>
 :root{
-  --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e3e6eb;
-  --accent:#3056d3; --accent-ink:#fff; --accent-soft:#e8edfc;
-  --work:#4caf7d; --edge:#f2c46d; --night:#cfd5de; --sel:#3056d3;
-  --yes:#4caf7d; --maybe:#f2c46d; --no:#e57373;
-  --radius:10px;
+  --paper:#f4efe6; --sheet:#fffdf9; --ink:#22302c; --soft:#5f6b66; --rule:#e2dacb;
+  --teal:#1f6f6b; --teal-deep:#174f4c; --teal-wash:#dcebe8; --clay:#c8643b; --clay-wash:#f6e2d8; --ochre:#d9a441; --ochre-wash:#f7ecd2;
+  --on-teal:#fffdf9; --r:14px;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#14171d; --card:#1d2129; --ink:#e7eaf0; --muted:#98a2b3; --line:#2e3440;
-    --accent:#7d9bff; --accent-ink:#0f1320; --accent-soft:#25304d;
-    --work:#3f9b6c; --edge:#b8913f; --night:#363c48; --sel:#7d9bff; }
+  :root{ --paper:#161b1a; --sheet:#1f2624; --ink:#ece6da; --soft:#a3ada8; --rule:#34403c;
+    --teal:#5fb3ab; --teal-deep:#0f3533; --teal-wash:#21403d; --clay:#e08a63; --clay-wash:#47302a; --ochre:#e2b85c; --ochre-wash:#433a24; --on-teal:#10201e; }
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:20px 24px 0;max-width:1200px;margin:auto}
-header h1{margin:0;font-size:22px}
-header p{margin:4px 0 0;color:var(--muted)}
-nav{display:flex;gap:4px;max-width:1200px;margin:16px auto 0;padding:0 24px;border-bottom:1px solid var(--line)}
-nav button{border:0;background:none;color:var(--muted);padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-nav button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
-main{max-width:1200px;margin:auto;padding:20px 24px 60px}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
+
+/* top band */
+.band{background:var(--teal-deep);color:#f4efe6;padding:26px 24px 0}
+.band .wrap{max-width:980px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;border-radius:50%;border:3px solid #f4efe6;position:relative;flex:none}
+.mark::before,.mark::after{content:"";position:absolute;left:50%;top:50%;background:#f4efe6;border-radius:2px;transform-origin:50% 100%}
+.mark::before{width:3px;height:11px;margin:-11px 0 0 -1.5px}
+.mark::after{width:3px;height:8px;margin:-8px 0 0 -1.5px;transform:rotate(120deg);background:var(--ochre)}
+.band h1{margin:0;font-size:28px}
+.band p{margin:6px 0 0;opacity:.85;max-width:640px}
+.switch{display:inline-flex;gap:4px;margin-top:20px;background:rgba(255,255,255,.08);padding:4px;border-radius:14px 14px 0 0}
+.switch button{border:0;background:none;color:#f4efe6;opacity:.75;font:inherit;font-weight:600;padding:9px 18px;border-radius:10px 10px 0 0;cursor:pointer}
+.switch button[aria-selected=true]{background:var(--paper);color:var(--ink);opacity:1}
+
+main{max-width:980px;margin:auto;padding:28px 24px 60px}
 section.view{display:none} section.view.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
-.card h2{font-size:16px;margin:0 0 12px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
-textarea{width:100%;min-height:90px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
-input[type=number]{width:70px}
-button.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
-button.btn:hover{border-color:var(--accent)}
-button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-button.link{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:2px 6px}
-button.link:hover{color:var(--no)}
-.muted{color:var(--muted)} .small{font-size:13px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px}
-.chip b{font-weight:600}
-.chip.sugg{cursor:pointer;border:0;font:inherit;font-size:13px;color:var(--ink);padding:5px 12px}
-.chip.sugg:hover{outline:2px solid var(--accent)}
-/* grid */
-.gridwrap{overflow-x:auto;padding-bottom:6px}
-.grid{display:grid;grid-template-columns:170px repeat(48, minmax(22px,1fr));min-width:1220px;font-size:11px;user-select:none}
-.grid .name{position:sticky;left:0;background:var(--card);z-index:1;padding:4px 8px 4px 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column;justify-content:center;line-height:1.15}
-.grid .name small{color:var(--muted);font-size:11px}
-.grid .c{height:34px;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--card);border-bottom:3px solid var(--card);cursor:pointer;position:relative;color:#1d2330}
-.grid .c.work{background:var(--work)} .grid .c.edge{background:var(--edge)} .grid .c.night{background:var(--night);color:var(--muted)}
-.grid .c.mid{box-shadow:inset 2px 0 0 var(--ink)}
-.grid .hd{height:26px;display:flex;align-items:flex-end;font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
-.grid .c.sel{outline:2px solid var(--sel);outline-offset:-2px;z-index:0;filter:saturate(1.3)}
-.grid .c.hov{filter:brightness(1.08)}
-.grid .ov{height:22px;border-bottom:0;font-weight:600;color:var(--ink);background:transparent}
-.grid .ov.all{background:var(--work);color:#1d2330}
-.grid .ov.most{background:color-mix(in srgb,var(--work) 45%,transparent)}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+
+/* stepper */
+.steps{list-style:none;margin:0;padding:0;counter-reset:st}
+.step{position:relative;padding:0 0 30px 58px;counter-increment:st}
+.step::before{content:counter(st);position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;background:var(--teal);color:var(--on-teal);display:grid;place-items:center;font-family:var(--serif);font-size:18px;font-weight:700}
+.step::after{content:"";position:absolute;left:18px;top:44px;bottom:6px;width:2px;background:var(--rule)}
+.step:last-child::after{display:none}
+.step h2{margin:4px 0 4px;font-size:21px}
+.step .lead{margin:0 0 14px;color:var(--soft);font-size:14px}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:18px 20px}
+
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--soft)}
+input,select,textarea{font:inherit;font-size:15px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink);background:var(--paper);border:1.5px solid var(--rule);border-radius:10px;padding:8px 11px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal)}
+textarea{width:100%;min-height:96px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.btn{font:inherit;font-weight:600;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn.go{background:var(--clay);border-color:var(--clay);color:#fff}
+.btn.go:hover{filter:brightness(.92)}
+.btn.sm{padding:4px 11px;font-size:13px}
+.x{border:0;background:none;color:var(--soft);cursor:pointer;font:inherit;font-size:16px;line-height:1;padding:2px 5px;border-radius:6px}
+.x:hover{color:var(--clay);background:var(--clay-wash)}
+.soft{color:var(--soft)} .small{font-size:13px}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+
+/* day strip */
+.strip-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.strip-head b{font-family:var(--serif);font-size:17px;flex:1}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.tile{font:inherit;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 4px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1;position:relative}
+.tile .wd{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+.tile .dn{font-family:var(--serif);font-size:24px;font-weight:700;margin:3px 0 1px}
+.tile .mo{font-size:11px;color:var(--soft)}
+.tile:hover{border-color:var(--teal)}
+.tile.weekend{background:transparent}
+.tile.today{border-style:dashed;border-color:var(--teal)}
+.tile.on{background:var(--teal);border-color:var(--teal);color:var(--on-teal)}
+.tile.on .wd,.tile.on .mo{color:var(--on-teal);opacity:.85}
+.tile:disabled{opacity:.3;cursor:default;border-color:var(--rule)}
+.tile .cnt{position:absolute;top:-7px;right:-7px;background:var(--ochre);color:#22302c;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 5px}
+@media (max-width:560px){.strip{gap:4px}.tile .dn{font-size:19px}}
+
+/* day rows with times */
+.dayrow{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-top:1px dashed var(--rule)}
+.dayrow:first-of-type{border-top:0}
+.badge{flex:none;width:64px;text-align:center;border-radius:12px;background:var(--teal-wash);padding:6px 0 8px;line-height:1.1}
+.badge .wd{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)}
+.badge .dn{font-family:var(--serif);font-size:26px;font-weight:700;color:var(--teal)}
+.badge .mo{font-size:11px;color:var(--soft)}
+.dayrow .body{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:56px}
+.ttag{display:inline-flex;align-items:center;gap:4px;border-left:4px solid var(--teal);background:var(--paper);border-radius:6px;padding:5px 4px 5px 10px;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.addtime{display:inline-flex;gap:6px;align-items:center}
+.addtime input{padding:5px 8px;font-size:14px;width:118px}
+.empty{color:var(--soft);font-size:14px;padding:6px 0}
+details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--soft);margin-top:12px}
 table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-size:14px}
-th{font-size:12px;color:var(--muted);font-weight:600}
-td.day{color:var(--muted);font-size:12px}
-.copybox{display:flex;gap:8px;margin-top:10px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);font-size:14px}
+th{font-size:11px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.copybox{display:flex;gap:8px;margin-top:14px}
 .copybox input{flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-.vote{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.vote button{font:inherit;font-size:13px;border:0;background:var(--card);color:var(--ink);padding:6px 10px;cursor:pointer;border-right:1px solid var(--line)}
-.vote button:last-child{border-right:0}
-.vote button[aria-pressed=true].y{background:var(--yes);color:#1d2330}
-.vote button[aria-pressed=true].m{background:var(--maybe);color:#1d2330}
-.vote button[aria-pressed=true].n{background:var(--no);color:#1d2330}
-.cell-y{background:color-mix(in srgb,var(--yes) 60%,transparent);text-align:center}
-.cell-m{background:color-mix(in srgb,var(--maybe) 60%,transparent);text-align:center}
-.cell-n{background:color-mix(in srgb,var(--no) 35%,transparent);text-align:center}
-.best{outline:2px solid var(--accent);outline-offset:-2px}
-.pollgrid{display:grid;grid-template-columns:290px 1fr;gap:24px;margin-top:16px}
-@media (max-width:760px){.pollgrid{grid-template-columns:1fr}}
-.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:320px}
-.cal .wd{font-size:11px;color:var(--muted);text-align:center;padding:2px 0}
-.cal button{font:inherit;font-size:13px;aspect-ratio:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer;position:relative;padding:0}
-.cal button:hover{border-color:var(--accent)}
-.cal button.out{opacity:.35}
-.cal button.past{opacity:.3;cursor:default}
-.cal button.today{font-weight:700;text-decoration:underline}
-.cal button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.cal button .n{position:absolute;top:1px;right:3px;font-size:9px;font-weight:700}
-.dayblock{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
-.dayblock .dh{display:flex;align-items:center;gap:8px;font-weight:600}
-.dayblock .dh .sp{flex:1}
-.tchip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;font-variant-numeric:tabular-nums}
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-.dot.work{background:var(--work)} .dot.edge{background:var(--edge)} .dot.night{background:var(--no)}
-.addtime{display:inline-flex;gap:4px;align-items:center}
-.addtime input{padding:3px 6px;font-size:13px}
-.addtime button{padding:3px 9px;font-size:13px}
-details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:14px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
+
+/* participant: option cards */
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{display:flex;align-items:center;gap:16px;border:1.5px solid var(--rule);border-radius:var(--r);padding:12px 14px;background:var(--sheet);cursor:pointer;user-select:none;transition:background .12s,border-color .12s}
+.opt:hover{border-color:var(--teal)}
+.opt .when{flex:1;line-height:1.3}
+.opt .when b{font-size:17px;font-variant-numeric:tabular-nums}
+.opt .when span{display:block;font-size:12px;color:var(--soft)}
+.state{flex:none;min-width:116px;text-align:center;border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;border:1.5px dashed var(--rule);color:var(--soft)}
+.opt.y{background:var(--teal-wash);border-color:var(--teal)} .opt.y .state{background:var(--teal);border:1.5px solid var(--teal);color:var(--on-teal)}
+.opt.m{background:var(--ochre-wash);border-color:var(--ochre)} .opt.m .state{background:var(--ochre);border:1.5px solid var(--ochre);color:#22302c}
+.opt.n{background:var(--clay-wash);border-color:var(--clay)} .opt.n .state{background:var(--clay);border:1.5px solid var(--clay);color:#fff}
+.hint{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:12px}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-weight:700;font-size:12px}
+.pill.y{background:var(--teal);color:var(--on-teal)} .pill.m{background:var(--ochre);color:#22302c} .pill.n{background:var(--clay);color:#fff}
+
+/* results: ranked bars */
+.rank{display:grid;gap:12px}
+.rk{display:grid;grid-template-columns:200px 1fr 130px;gap:14px;align-items:center}
+.rk .lbl{font-variant-numeric:tabular-nums;line-height:1.25}
+.rk .lbl b{display:block}
+.rk .lbl span{font-size:12px;color:var(--soft)}
+.bar{height:26px;background:var(--paper);border:1px solid var(--rule);border-radius:8px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar i.y{background:var(--teal)} .bar i.m{background:var(--ochre)}
+.rk .num{font-size:13px;color:var(--soft)}
+.rk.top .lbl b::after{content:"Top pick";margin-left:8px;font-size:11px;background:var(--clay);color:#fff;border-radius:999px;padding:1px 8px;vertical-align:2px}
+@media (max-width:600px){.rk{grid-template-columns:1fr}.rk .num{margin-top:-8px}}
+.mx td{text-align:center}
+.mx td:first-child{text-align:left}
+.c-y{color:var(--teal);font-weight:700} .c-m{color:var(--ochre);font-weight:700} .c-n{color:var(--clay)}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--teal-deep);color:#f4efe6;padding:9px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
 .toast.on{opacity:1}
-.clock{font-variant-numeric:tabular-nums}
-.note{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13px}
-footer{max-width:1200px;margin:auto;padding:0 24px 30px;color:var(--muted);font-size:12px}
+footer{max-width:980px;margin:auto;padding:0 24px 34px;color:var(--soft);font-size:12px}
+footer .x{font-size:12px;text-decoration:underline}
 </style>
 </head>
 <body>
-<header>
-  <h1>Meeting Planner</h1>
-  <p>Pick days and times, send a poll link, and collect answers. Everyone sees the options in their own time zone. Nothing is sent to a server.</p>
-</header>
-<nav role="tablist">
-  <button role="tab" data-view="poll" aria-selected="true">1 · Poll</button>
-  <button role="tab" data-view="results" aria-selected="false">2 · Results</button>
-  <button role="tab" data-view="respond" aria-selected="false" hidden id="tab-respond">Respond to poll</button>
-</nav>
+<div class="band"><div class="wrap">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Meeting Planner</h1></div>
+  <p id="band-text">Choose a few days and times, send one link, and see when people can meet. Everyone sees the times in their own time zone, and nothing is stored online.</p>
+  <div class="switch" role="tablist" id="switch">
+    <button role="tab" data-view="poll" aria-selected="true">Set up a poll</button>
+    <button role="tab" data-view="results" aria-selected="false">See answers</button>
+  </div>
+</div></div>
 <main>
 
-<!-- ============ POLL (organiser) ============ -->
+<!-- ============ ORGANISER ============ -->
 <section class="view on" id="view-poll">
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Poll options</h2><button class="btn" id="new-poll">Start a new poll</button></div>
-    <p class="muted small" style="margin-top:-6px">Pick one or more days in the calendar, then give each day its own start times. Participants will see every option converted to their own time zone.</p>
-    <div class="row">
-      <label>Poll title<input id="poll-title" placeholder="e.g. Project sync" size="28"></label>
-      <label>Your name<input id="poll-org" placeholder="e.g. Anna"></label>
-      <label>Reply-to email (optional)<input id="poll-email" type="email" placeholder="name@example.org" size="24"></label>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <label>Your time zone (times below are in this zone)<select id="reftz"></select></label>
-      <label>Meeting length<select id="dur">
-        <option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label>
-    </div>
-    <div class="pollgrid">
-      <div>
-        <div class="cal-head"><button class="btn" id="cal-prev" aria-label="Previous month">◀</button><b id="cal-month"></b><button class="btn" id="cal-next" aria-label="Next month">▶</button></div>
-        <div class="cal" id="cal"></div>
-        <p class="small muted">Click days to select or unselect them. The small number shows how many times a day has.</p>
+  <div class="toprow"><span class="soft small">Your work saves in this browser as you go.</span><button class="btn sm" id="new-poll">↺ Start over</button></div>
+  <ol class="steps">
+    <li class="step">
+      <h2>About the meeting</h2>
+      <p class="lead">This is what participants see at the top of the poll.</p>
+      <div class="sheet">
+        <div class="row">
+          <label>Title<input id="poll-title" placeholder="e.g. Project sync" size="26"></label>
+          <label>Your name<input id="poll-org" placeholder="e.g. Anna" size="16"></label>
+          <label>Email for replies (optional)<input id="poll-email" type="email" placeholder="name@example.org" size="24"></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label>Your time zone<select id="reftz"></select></label>
+          <label>Length<select id="dur">
+            <option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label>
+        </div>
       </div>
-      <div>
-        <div class="row" style="margin-bottom:12px">
-          <label>Same times for every selected day<input id="bulk-times" placeholder="e.g. 09:00, 14:30" size="20"></label>
-          <button class="btn" id="bulk-add">Add to all days</button>
+    </li>
+    <li class="step">
+      <h2>Choose days</h2>
+      <p class="lead">Tap the days you could meet. Tap again to drop a day.</p>
+      <div class="sheet">
+        <div class="strip-head"><button class="btn sm" id="strip-prev" aria-label="Earlier weeks">←</button><b id="strip-range"></b><button class="btn sm" id="strip-next" aria-label="Later weeks">→</button></div>
+        <div class="strip" id="strip"></div>
+      </div>
+    </li>
+    <li class="step">
+      <h2>Set times for each day</h2>
+      <p class="lead">Every day can have its own start times. Times are in <b id="tzname"></b>.</p>
+      <div class="sheet">
+        <div class="row" style="margin-bottom:6px">
+          <label>Same times on every day<input id="bulk-times" placeholder="e.g. 09:00, 14:30" size="20"></label>
+          <button class="btn" id="bulk-add">Apply to all days</button>
         </div>
         <div id="days"></div>
-        <p class="muted small" id="days-empty">No days selected yet. Click days in the calendar.</p>
+        <p class="empty" id="days-empty">Pick days in step 2 first.</p>
+        <details><summary>All options in one list (<span id="opt-count">0</span>)</summary>
+          <table style="margin-top:8px"><thead><tr><th>#</th><th>Option</th><th>UTC</th><th></th></tr></thead><tbody id="slots"></tbody></table>
+        </details>
       </div>
-    </div>
-    <details id="all-opts"><summary>All options (<span id="opt-count">0</span>)</summary>
-      <table style="margin-top:8px"><thead><tr><th>#</th><th>Option</th><th>UTC</th><th></th></tr></thead><tbody id="slots"></tbody></table>
-    </details>
-  </div>
-  <div class="card">
-    <h2>Share the poll</h2>
-    <button class="btn primary" id="make-poll">Create poll link</button>
-    <div id="poll-out" hidden>
-      <div class="copybox"><input id="poll-link" readonly><button class="btn" data-copy="#poll-link">Copy</button></div>
-      <p class="small muted">Send this link to participants. Each person sees the options in their own time zone, marks what works, and sends you back a short response code. Paste the codes on the <b>Results</b> tab.</p>
-    </div>
-  </div>
+    </li>
+    <li class="step">
+      <h2>Share the link</h2>
+      <p class="lead">Each person marks what works and sends you a short reply code. Collect the codes under <b>See answers</b>.</p>
+      <div class="sheet">
+        <button class="btn go" id="make-poll">Create poll link</button>
+        <div id="poll-out" hidden>
+          <div class="copybox"><input id="poll-link" readonly><button class="btn" data-copy="#poll-link">Copy</button></div>
+        </div>
+      </div>
+    </li>
+  </ol>
 </section>
 
 <!-- ============ RESULTS ============ -->
 <section class="view" id="view-results">
-  <div class="card">
-    <h2>Collect responses</h2>
-    <p class="muted small" style="margin-top:-6px" id="res-pollinfo"></p>
-    <textarea id="res-in" placeholder="Paste response codes here (one or many, e.g. straight from emails)…"></textarea>
-    <div class="row" style="margin-top:10px"><button class="btn primary" id="res-add">Add responses</button><button class="btn" id="res-clear">Clear all responses</button>
-      <label style="flex-direction:row;align-items:center;gap:6px;margin-left:auto">Show times in <select id="res-tz"></select></label></div>
+  <div class="sheet" style="margin-bottom:18px">
+    <h2 style="margin:0 0 4px;font-size:21px">Collect reply codes</h2>
+    <p class="soft small" style="margin:0 0 12px" id="res-pollinfo"></p>
+    <textarea id="res-in" placeholder="Paste reply codes here. One or many, straight from emails is fine."></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn go" id="res-add">Add replies</button><button class="btn" id="res-clear">Remove all replies</button>
+      <label style="margin-left:auto">Show times in<select id="res-tz"></select></label></div>
     <p class="small" id="res-msg"></p>
   </div>
-  <div class="card"><h2>Tally</h2><div style="overflow-x:auto"><table id="res-table"></table></div></div>
+  <div class="sheet">
+    <h2 style="margin:0 0 14px;font-size:21px">Best times</h2>
+    <div class="rank" id="rank"></div>
+    <details id="mx-wrap" hidden><summary>Who said what</summary><div style="overflow-x:auto;margin-top:8px"><table class="mx" id="mx"></table></div></details>
+  </div>
 </section>
 
-<!-- ============ RESPOND (participant) ============ -->
+<!-- ============ PARTICIPANT ============ -->
 <section class="view" id="view-respond">
-  <div class="card">
-    <h2 id="r-title">Poll</h2>
-    <p class="muted small" id="r-sub" style="margin-top:-6px"></p>
+  <div class="sheet">
+    <h2 id="r-title" style="margin:0;font-size:26px">Poll</h2>
+    <p class="soft" id="r-sub" style="margin:4px 0 16px"></p>
     <div class="row">
       <label>Your name<input id="r-name" placeholder="Your name"></label>
       <label>Your time zone<select id="r-tz"></select></label>
     </div>
-    <table style="margin-top:14px"><thead><tr><th>Option</th><th>Your time</th><th>Organiser's time</th><th>Can you make it?</th></tr></thead><tbody id="r-rows"></tbody></table>
-    <label style="margin-top:12px">Comment (optional)<input id="r-comment" placeholder="e.g. I'd prefer mornings"></label>
-    <div class="row" style="margin-top:14px"><button class="btn primary" id="r-make">Create my response</button></div>
+    <div class="hint">Tap a time to change your answer: <span class="pill y">Works</span> → <span class="pill m">Maybe</span> → <span class="pill n">Can't</span></div>
+    <div class="opts" id="r-rows"></div>
+    <label style="margin-top:16px">Note to the organiser (optional)<input id="r-comment" placeholder="e.g. Mornings suit me best"></label>
+    <div class="row" style="margin-top:16px"><button class="btn go" id="r-make">Get my reply code</button></div>
     <div id="r-out" hidden>
-      <div class="copybox"><input id="r-code" readonly><button class="btn" data-copy="#r-code">Copy</button><a class="btn primary" id="r-mail" style="text-decoration:none" hidden>Email it</a></div>
-      <p class="small muted">Send this code to the organiser (email, chat, anything). Nothing is stored online.</p>
+      <div class="copybox"><input id="r-code" readonly><button class="btn" data-copy="#r-code">Copy</button><a class="btn go" id="r-mail" hidden>Email it</a></div>
+      <p class="small soft">Send this code to the organiser by email or chat. Nothing is stored online.</p>
     </div>
   </div>
 </section>
 </main>
-<footer>Times use your browser's built-in time zone database, so daylight-saving changes are handled. Your polls and responses are saved in this browser only. <button class="link" id="clear-all" style="text-decoration:underline;font-size:12px">Clear all my saved data</button></footer>
+<footer>Times come from your browser's own time zone data, so summer time is handled. Your polls and replies stay in this browser. <button class="x" id="clear-all">Clear all my saved data</button></footer>
 <div class="toast" id="toast"></div>
 
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const MIN = 60e3, HALF = 30 * MIN;
+const MIN = 60e3, DAY = 864e5;
 const LOCAL_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-
-/* ---------- city aliases (IANA zones are also accepted) ---------- */
-const ALIASES = {
-  "uppsala":"Europe/Stockholm","stockholm":"Europe/Stockholm","gothenburg":"Europe/Stockholm","lund":"Europe/Stockholm","umea":"Europe/Stockholm","sweden":"Europe/Stockholm",
-  "oslo":"Europe/Oslo","copenhagen":"Europe/Copenhagen","helsinki":"Europe/Helsinki","reykjavik":"Atlantic/Reykjavik",
-  "london":"Europe/London","oxford":"Europe/London","cambridge uk":"Europe/London","edinburgh":"Europe/London","dublin":"Europe/Dublin",
-  "paris":"Europe/Paris","berlin":"Europe/Berlin","heidelberg":"Europe/Berlin","munich":"Europe/Berlin","amsterdam":"Europe/Amsterdam","leiden":"Europe/Amsterdam",
-  "brussels":"Europe/Brussels","zurich":"Europe/Zurich","geneva":"Europe/Zurich","basel":"Europe/Zurich","vienna":"Europe/Vienna","madrid":"Europe/Madrid","barcelona":"Europe/Madrid",
-  "rome":"Europe/Rome","milan":"Europe/Rome","lisbon":"Europe/Lisbon","prague":"Europe/Prague","warsaw":"Europe/Warsaw","krakow":"Europe/Warsaw","athens":"Europe/Athens","istanbul":"Europe/Istanbul",
-  "new york":"America/New_York","boston":"America/New_York","cambridge ma":"America/New_York","washington":"America/New_York","toronto":"America/Toronto","montreal":"America/Toronto",
-  "chicago":"America/Chicago","houston":"America/Chicago","denver":"America/Denver","san francisco":"America/Los_Angeles","stanford":"America/Los_Angeles","los angeles":"America/Los_Angeles",
-  "seattle":"America/Los_Angeles","vancouver":"America/Vancouver","sao paulo":"America/Sao_Paulo","mexico city":"America/Mexico_City",
-  "brisbane":"Australia/Brisbane","queensland":"Australia/Brisbane","uq":"Australia/Brisbane","sydney":"Australia/Sydney","melbourne":"Australia/Melbourne","adelaide":"Australia/Adelaide","perth":"Australia/Perth","auckland":"Pacific/Auckland",
-  "tokyo":"Asia/Tokyo","kyoto":"Asia/Tokyo","seoul":"Asia/Seoul","beijing":"Asia/Shanghai","shanghai":"Asia/Shanghai","hong kong":"Asia/Hong_Kong","singapore":"Asia/Singapore","taipei":"Asia/Taipei",
-  "delhi":"Asia/Kolkata","mumbai":"Asia/Kolkata","bangalore":"Asia/Kolkata","india":"Asia/Kolkata","dubai":"Asia/Dubai","tel aviv":"Asia/Jerusalem","cape town":"Africa/Johannesburg","johannesburg":"Africa/Johannesburg","nairobi":"Africa/Nairobi",
-  "utc":"UTC","gmt":"UTC"
-};
-const ALL_TZ = (Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : Object.values(ALIASES));
-function resolveTz(s){
-  s = (s||"").trim(); if(!s) return null;
-  const k = s.toLowerCase();
-  if (ALIASES[k]) return ALIASES[k];
-  const exact = ALL_TZ.find(z => z.toLowerCase() === k); if (exact) return exact;
-  const city = ALL_TZ.find(z => z.split("/").pop().replace(/_/g," ").toLowerCase() === k); if (city) return city;
-  try { return new Intl.DateTimeFormat("en", {timeZone:s}).resolvedOptions().timeZone; } catch { return null; }
-}
+const ALL_TZ = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : [LOCAL_TZ, "UTC"];
 
 /* ---------- time zone maths ---------- */
 const fmtCache = {};
-function partsFmt(tz){ return fmtCache[tz] ||= new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",weekday:"short"}); }
-function parts(ts, tz){ const p={}; partsFmt(tz).formatToParts(ts).forEach(x=>p[x.type]=x.value); return {y:+p.year,m:+p.month,d:+p.day,h:(+p.hour)%24,mi:+p.minute,s:+p.second,wd:p.weekday}; }
+function partsFmt(tz){ return fmtCache[tz] ||= new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
+function parts(ts, tz){ const p={}; partsFmt(tz).formatToParts(ts).forEach(x=>p[x.type]=x.value); return {y:+p.year,m:+p.month,d:+p.day,h:(+p.hour)%24,mi:+p.minute,s:+p.second}; }
 function offset(tz, ts){ const p=parts(ts,tz); return Date.UTC(p.y,p.m-1,p.d,p.h,p.mi,p.s) - Math.floor(ts/1000)*1000; }
 function zonedToUtc(y,m,d,h,mi,tz){ const g=Date.UTC(y,m-1,d,h,mi); let t=g-offset(tz,g); const o=offset(tz,t); if (g-o!==t) t=g-o; return t; }
 function offLabel(tz, ts){ const o=Math.round(offset(tz,ts)/MIN); const s=o<0?"−":"+", a=Math.abs(o); return "UTC"+s+Math.floor(a/60)+(a%60?":"+String(a%60).padStart(2,"0"):""); }
 const pad = n => String(n).padStart(2,"0");
-function hm(ts,tz){ const p=parts(ts,tz); return pad(p.h)+":"+pad(p.mi); }
-function dayStr(ts,tz){ return new Intl.DateTimeFormat("en-GB",{timeZone:tz,weekday:"short",day:"numeric",month:"short"}).format(ts); }
-function dayKey(ts,tz){ const p=parts(ts,tz); return Date.UTC(p.y,p.m-1,p.d); }
-function dayDiff(ts,tz,ref){ return Math.round((dayKey(ts,tz)-dayKey(ts,ref))/864e5); }
-function tzShort(tz){ return tz.split("/").pop().replace(/_/g," "); }
-function isoDate(ts,tz){ const p=parts(ts,tz); return `${p.y}-${pad(p.m)}-${pad(p.d)}`; }
-function utcStamp(ts){ return new Date(ts).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""); }
+const hm = (ts,tz) => { const p=parts(ts,tz); return pad(p.h)+":"+pad(p.mi); };
+const fmt = (ts,tz,o) => new Intl.DateTimeFormat("en-GB",{timeZone:tz,...o}).format(ts);
+const dayStr = (ts,tz) => fmt(ts,tz,{weekday:"short",day:"numeric",month:"short"});
+const tzShort = tz => tz.split("/").pop().replace(/_/g," ");
+const isoDate = (ts,tz) => { const p=parts(ts,tz); return `${p.y}-${pad(p.m)}-${pad(p.d)}`; };
+const isoToUtcNoon = iso => Date.UTC(...iso.split("-").map((v,i)=>i===1?v-1:+v), 12);
+const isoAdd = (iso,n) => new Date(isoToUtcNoon(iso)+n*DAY).toISOString().slice(0,10);
+const isoParts = iso => { const d=new Date(isoToUtcNoon(iso)); return {wd:fmt(d,"UTC",{weekday:"short"}), dn:d.getUTCDate(), mo:fmt(d,"UTC",{month:"short"}), dow:d.getUTCDay()}; };
 
 /* ---------- state ---------- */
-const DEFAULT = { people:[{name:"Me",tz:LOCAL_TZ,start:9,end:17}], refTz:LOCAL_TZ, date:isoDate(Date.now(),LOCAL_TZ), dur:60, sel:null, title:"",
-  poll:{title:"",org:"",email:"",slots:[],days:[]}, sentPoll:null, responses:{} };
+const DEFAULT = { refTz:LOCAL_TZ, dur:60, poll:{title:"",org:"",email:"",slots:[],days:[]}, sentPoll:null, responses:{} };
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
 let S;
 try { S = Object.assign(structuredClone(DEFAULT), JSON.parse(store.get("mp-state")||"{}")); } catch { S = structuredClone(DEFAULT); }
-const save = () => store.set("mp-state", JSON.stringify(S));
 S.poll.days ||= [];
+const save = () => store.set("mp-state", JSON.stringify({refTz:S.refTz,dur:S.dur,poll:S.poll,sentPoll:S.sentPoll,responses:S.responses}));
 
-/* ---------- encoding for links ---------- */
+/* ---------- links ---------- */
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
 function hashId(str){ let h=5381; for (const c of str) h=((h<<5)+h+c.charCodeAt(0))>>>0; return h.toString(36); }
@@ -274,69 +293,72 @@ function tzOptions(sel, value, extra=[]){
   sel.value = value;
 }
 function showView(v){
-  $$("nav button").forEach(b=>b.setAttribute("aria-selected", b.dataset.view===v));
+  $$("#switch button").forEach(b=>b.setAttribute("aria-selected", b.dataset.view===v));
   $$("section.view").forEach(s=>s.classList.toggle("on", s.id==="view-"+v));
   if (v==="poll") renderPoll(); if (v==="results") renderResults();
 }
-$$("nav button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+$$("#switch button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
 
-/* ---------- POLL (organiser) ---------- */
-let calMonth = isoDate(Date.now(), S.refTz).slice(0,7);
+/* ---------- ORGANISER ---------- */
+const todayIso = () => isoDate(Date.now(), S.refTz);
+const mondayOf = iso => isoAdd(iso, -((isoParts(iso).dow+6)%7));
+let stripStart = mondayOf(todayIso());
 function slotsByDay(){ const m={}; S.poll.slots.forEach(t=>{ (m[isoDate(t,S.refTz)] ||= []).push(t); }); return m; }
+function pollDays(){ return [...new Set([...S.poll.days, ...Object.keys(slotsByDay())])].sort(); }
 function addSlot(d, tm){
   const mt=/^(\d{1,2})[:.]?(\d{2})?$/.exec(tm.trim()); if (!mt) return false;
   const hh=+mt[1], mi=+(mt[2]||0); if (hh>23||mi>59) return false;
   const [y,m,dd]=d.split("-").map(Number), t=zonedToUtc(y,m,dd,hh,mi,S.refTz);
   if (!S.poll.slots.includes(t)) S.poll.slots.push(t); S.poll.slots.sort((a,b)=>a-b); return true;
 }
-function pollDays(){ return [...new Set([...S.poll.days, ...Object.keys(slotsByDay())])].sort(); }
-function renderCal(){
-  const [y,m]=calMonth.split("-").map(Number), first=new Date(Date.UTC(y,m-1,1));
-  $("#cal-month").textContent = first.toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
-  const lead=(first.getUTCDay()+6)%7, today=isoDate(Date.now(),S.refTz), sel=new Set(pollDays()), by=slotsByDay();
-  let h=["Mo","Tu","We","Th","Fr","Sa","Su"].map(d=>`<div class="wd">${d}</div>`).join("");
-  for (let i=0;i<42;i++){
-    const d=new Date(Date.UTC(y,m-1,1+i-lead)), iso=d.toISOString().slice(0,10), past=iso<today;
-    if (i>=35 && d.getUTCMonth()!==m-1) break;
-    h+=`<button data-day="${iso}" class="${d.getUTCMonth()!==m-1?"out ":""}${past?"past ":""}${iso===today?"today ":""}${sel.has(iso)?"on":""}" ${past?"disabled":""} aria-pressed="${sel.has(iso)}" aria-label="${iso}">${d.getUTCDate()}${by[iso]?`<span class="n">${by[iso].length}</span>`:""}</button>`;
+function renderStrip(){
+  const today=todayIso(), sel=new Set(pollDays()), by=slotsByDay();
+  const end=isoAdd(stripStart,13), a=isoParts(stripStart), b=isoParts(end);
+  $("#strip-range").textContent = `${a.dn} ${a.mo} – ${b.dn} ${b.mo} ${end.slice(0,4)}`;
+  $("#strip-prev").disabled = stripStart <= mondayOf(today);
+  let h="";
+  for (let i=0;i<14;i++){
+    const iso=isoAdd(stripStart,i), p=isoParts(iso), past=iso<today, on=sel.has(iso);
+    h+=`<button class="tile${p.dow%6===0?" weekend":""}${iso===today?" today":""}${on?" on":""}" data-day="${iso}" ${past?"disabled":""} aria-pressed="${on}" aria-label="${p.wd} ${p.dn} ${p.mo}">
+      <span class="wd">${p.wd}</span><span class="dn">${p.dn}</span><span class="mo">${p.mo}</span>${by[iso]?`<span class="cnt">${by[iso].length}</span>`:""}</button>`;
   }
-  $("#cal").innerHTML=h;
-  $$("#cal [data-day]").forEach(b=>b.onclick=()=>toggleDay(b.dataset.day));
+  $("#strip").innerHTML=h;
+  $$("#strip [data-day]").forEach(b=>b.onclick=()=>toggleDay(b.dataset.day));
 }
 function toggleDay(iso){
-  const P=S.poll, has=pollDays().includes(iso);
-  if (has){ const n=(slotsByDay()[iso]||[]).length;
-    if (n && !confirm(`Remove ${iso} and its ${n} time${n>1?"s":""}?`)) return;
+  const P=S.poll;
+  if (pollDays().includes(iso)){ const n=(slotsByDay()[iso]||[]).length;
+    if (n && !confirm(`Drop this day and its ${n} time${n>1?"s":""}?`)) return;
     P.days=P.days.filter(d=>d!==iso); P.slots=P.slots.filter(t=>isoDate(t,S.refTz)!==iso);
   } else P.days.push(iso);
   save(); renderPoll();
 }
 function renderPoll(){
-  const P=S.poll; P.days ||= [];
+  const P=S.poll;
   $("#poll-title").value=P.title; $("#poll-org").value=P.org; $("#poll-email").value=P.email;
-  renderCal();
+  $("#tzname").textContent = S.refTz.replace(/_/g," ");
+  renderStrip();
   const by=slotsByDay(), days=pollDays();
-  $("#days").innerHTML = days.map(d=>{ const [y,m,dd]=d.split("-").map(Number), t0=zonedToUtc(y,m,dd,12,0,S.refTz);
-    return `<div class="dayblock"><div class="dh">${dayStr(t0,S.refTz)}<span class="sp"></span><button class="link" data-dday="${d}" aria-label="Remove day">✕</button></div>
-    <div class="chips" style="margin-top:8px">${(by[d]||[]).map(t=>`<span class="tchip">${hm(t,S.refTz)}–${hm(t+S.dur*MIN,S.refTz)}<button class="link" data-tdel="${t}" aria-label="Remove time">✕</button></span>`).join("")}
-    <span class="addtime"><input type="time" step="900" data-tin="${d}" value=""><button class="btn" data-tadd="${d}">+ Add time</button></span></div></div>`; }).join("");
+  $("#days").innerHTML = days.map(d=>{ const p=isoParts(d);
+    return `<div class="dayrow"><div class="badge"><div class="wd">${p.wd}</div><div class="dn">${p.dn}</div><div class="mo">${p.mo}</div></div>
+      <div class="body">${(by[d]||[]).map(t=>`<span class="ttag">${hm(t,S.refTz)}–${hm(t+S.dur*MIN,S.refTz)}<button class="x" data-tdel="${t}" aria-label="Remove time">×</button></span>`).join("")}
+      <span class="addtime"><input type="time" step="900" data-tin="${d}" aria-label="New start time"><button class="btn sm" data-tadd="${d}">Add</button></span></div>
+      <button class="x" data-dday="${d}" aria-label="Drop day" title="Drop day">×</button></div>`; }).join("");
   $("#days-empty").hidden = days.length>0;
   $$("[data-dday]").forEach(b=>b.onclick=()=>toggleDay(b.dataset.dday));
-  $$("[data-tdel]").forEach(b=>b.onclick=()=>{ P.slots=P.slots.filter(t=>t!==+b.dataset.tdel); if (!P.days.includes(isoDate(+b.dataset.tdel,S.refTz))) P.days.push(isoDate(+b.dataset.tdel,S.refTz)); save(); renderPoll(); });
-  const addFrom = d => { const inp=$(`[data-tin="${d}"]`); if (!inp.value) { inp.focus(); return; } addSlot(d, inp.value); save(); renderPoll(); $(`[data-tin="${d}"]`)?.focus(); };
+  $$("[data-tdel]").forEach(b=>b.onclick=()=>{ const t=+b.dataset.tdel, d=isoDate(t,S.refTz); P.slots=P.slots.filter(x=>x!==t); if (!P.days.includes(d)) P.days.push(d); save(); renderPoll(); });
+  const addFrom = d => { const inp=$(`[data-tin="${d}"]`); if (!inp.value){ inp.focus(); return; } addSlot(d, inp.value); save(); renderPoll(); $(`[data-tin="${d}"]`)?.focus(); };
   $$("[data-tadd]").forEach(b=>b.onclick=()=>addFrom(b.dataset.tadd));
   $$("[data-tin]").forEach(i=>i.onkeydown=e=>{ if (e.key==="Enter") addFrom(i.dataset.tin); });
   $("#opt-count").textContent=P.slots.length;
-  $("#slots").innerHTML = P.slots.map((t,i)=>`<tr><td>${i+1}</td><td><b>${dayStr(t,S.refTz)}, ${hm(t,S.refTz)}–${hm(t+S.dur*MIN,S.refTz)}</b></td>
-    <td class="day">${dayStr(t,"UTC")} ${hm(t,"UTC")}</td>
-    <td><button class="link" data-sdel="${i}" aria-label="Remove option">✕</button></td></tr>`).join("");
+  $("#slots").innerHTML = P.slots.map((t,i)=>`<tr><td>${i+1}</td><td><b>${dayStr(t,S.refTz)}, ${hm(t,S.refTz)}–${hm(t+S.dur*MIN,S.refTz)}</b></td><td class="soft">${dayStr(t,"UTC")} ${hm(t,"UTC")}</td><td><button class="x" data-sdel="${i}" aria-label="Remove option">×</button></td></tr>`).join("");
   $$("[data-sdel]").forEach(b=>b.onclick=()=>{ P.slots.splice(+b.dataset.sdel,1); save(); renderPoll(); });
 }
 ["title","org","email"].forEach(k=>$("#poll-"+k).oninput=e=>{ S.poll[k]=e.target.value; save(); });
-$("#cal-prev").onclick=()=>{ const [y,m]=calMonth.split("-").map(Number), d=new Date(Date.UTC(y,m-2,1)); calMonth=d.toISOString().slice(0,7); renderCal(); };
-$("#cal-next").onclick=()=>{ const [y,m]=calMonth.split("-").map(Number), d=new Date(Date.UTC(y,m,1)); calMonth=d.toISOString().slice(0,7); renderCal(); };
+$("#strip-prev").onclick=()=>{ stripStart=isoAdd(stripStart,-14); if (stripStart<mondayOf(todayIso())) stripStart=mondayOf(todayIso()); renderStrip(); };
+$("#strip-next").onclick=()=>{ stripStart=isoAdd(stripStart,14); renderStrip(); };
 $("#bulk-add").onclick=()=>{
-  const days=pollDays(); if (!days.length){ toast("Select days in the calendar first"); return; }
+  const days=pollDays(); if (!days.length){ toast("Pick days in step 2 first"); return; }
   const times=$("#bulk-times").value.split(/[,;\s]+/).filter(Boolean); if (!times.length){ $("#bulk-times").focus(); return; }
   const bad=times.filter(tm=>!/^(\d{1,2})[:.]?(\d{2})?$/.test(tm));
   if (bad.length){ toast("Couldn't read: "+bad.join(", ")); return; }
@@ -353,23 +375,29 @@ $("#make-poll").onclick = () => {
   S.sentPoll = data; S.responses[data.id] ||= {}; save();
   $("#poll-link").value = pageUrl()+"#poll="+enc(data); $("#poll-out").hidden=false; toast("Poll link ready");
 };
+$("#new-poll").onclick = () => {
+  const P=S.poll; if ((P.slots.length||P.days.length||P.title) && !confirm("Start over? This clears the title and all days and times. Replies to earlier polls stay under See answers until you remove them.")) return;
+  S.poll={title:"",org:P.org,email:P.email,slots:[],days:[]}; save(); $("#poll-out").hidden=true; $("#poll-link").value=""; renderPoll(); toast("Started a new poll");
+};
 
 /* ---------- RESULTS ---------- */
 function renderResults(){
   const P=S.sentPoll;
-  if (!P){ $("#res-pollinfo").textContent="Create a poll link on the Poll tab first. Responses are matched to your latest poll."; $("#res-table").innerHTML=""; return; }
+  if (!P){ $("#res-pollinfo").textContent="Create a poll link first. Replies are matched to your latest poll."; $("#rank").innerHTML=`<p class="empty">No poll yet.</p>`; $("#mx-wrap").hidden=true; return; }
   if (!$("#res-tz").options.length) tzOptions($("#res-tz"), P.z, [P.z]);
-  const tz=$("#res-tz").value||P.z;
-  const R=S.responses[P.id]||{}, names=Object.keys(R);
-  $("#res-pollinfo").textContent = `Poll: “${P.t}”, ${P.s.length} options, ${names.length} response${names.length===1?"":"s"}.`;
-  if (!names.length){ $("#res-table").innerHTML=`<tr><td class="muted">No responses yet.</td></tr>`; return; }
-  const score = P.s.map((_,i)=>({y:names.filter(n=>R[n].v[i]==="y").length, m:names.filter(n=>R[n].v[i]==="m").length}));
-  const top = Math.max(...score.map(s=>s.y*2+s.m));
-  const bestIdx = score.map((s,i)=>s.y*2+s.m===top?i:-1).filter(i=>i>=0);
-  let h = `<thead><tr><th>Name</th>${P.s.map((m,i)=>{const t=m*MIN; return `<th class="${bestIdx.includes(i)?"best":""}">${dayStr(t,tz)}<br>${hm(t,tz)}</th>`;}).join("")}<th>Comment</th></tr></thead><tbody>`;
-  h += names.map(n=>`<tr><td>${esc(n)} <button class="link" data-rdel="${esc(n)}" aria-label="Remove response">✕</button></td>${P.s.map((_,i)=>{const v=R[n].v[i]||"n"; return `<td class="cell-${v}">${{y:"✓",m:"(✓)",n:"✕"}[v]}</td>`;}).join("")}<td class="small">${esc(R[n].c||"")}</td></tr>`).join("");
-  h += `<tr><th>Total</th>${score.map((s,i)=>`<th class="${bestIdx.includes(i)?"best":""}">${s.y} yes${s.m?` + ${s.m} maybe`:""}</th>`).join("")}<th></th></tr></tbody>`;
-  $("#res-table").innerHTML = h;
+  const tz=$("#res-tz").value||P.z, R=S.responses[P.id]||{}, names=Object.keys(R), N=names.length;
+  $("#res-pollinfo").textContent = `“${P.t}” · ${P.s.length} options · ${N} repl${N===1?"y":"ies"}`;
+  if (!N){ $("#rank").innerHTML=`<p class="empty">No replies yet. Paste reply codes above.</p>`; $("#mx-wrap").hidden=true; return; }
+  const rows = P.s.map((m,i)=>({i, t:m*MIN, y:names.filter(n=>R[n].v[i]==="y").length, m:names.filter(n=>R[n].v[i]==="m").length}));
+  rows.forEach(r=>r.score=r.y*2+r.m);
+  const top=Math.max(...rows.map(r=>r.score));
+  $("#rank").innerHTML = [...rows].sort((a,b)=>b.score-a.score||a.t-b.t).map(r=>`<div class="rk${r.score===top&&top>0?" top":""}">
+    <div class="lbl"><b>${hm(r.t,tz)}–${hm(r.t+P.d*MIN,tz)}</b><span>${dayStr(r.t,tz)}</span></div>
+    <div class="bar" role="img" aria-label="${r.y} works, ${r.m} maybe, of ${N}"><i class="y" style="width:${r.y/N*100}%"></i><i class="m" style="width:${r.m/N*100}%"></i></div>
+    <div class="num">${r.y} yes${r.m?` · ${r.m} maybe`:""} <span class="soft">of ${N}</span></div></div>`).join("");
+  $("#mx-wrap").hidden=false;
+  $("#mx").innerHTML = `<thead><tr><th>Name</th>${rows.map(r=>`<th>${dayStr(r.t,tz)}<br>${hm(r.t,tz)}</th>`).join("")}<th>Note</th><th></th></tr></thead><tbody>`+
+    names.map(n=>`<tr><td>${esc(n)}</td>${rows.map(r=>{const v=R[n].v[r.i]||"n"; return `<td class="c-${v}">${{y:"✓",m:"~",n:"✕"}[v]}</td>`;}).join("")}<td class="small" style="text-align:left">${esc(R[n].c||"")}</td><td><button class="x" data-rdel="${esc(n)}" aria-label="Remove reply">×</button></td></tr>`).join("")+`</tbody>`;
   $$("[data-rdel]").forEach(b=>b.onclick=()=>{ delete S.responses[P.id][b.dataset.rdel]; save(); renderResults(); });
 }
 $("#res-tz").onchange = renderResults;
@@ -380,48 +408,47 @@ $("#res-add").onclick = () => {
   codes.forEach(c=>{ const [,id,b]=c.split("."); if (id!==P.id){ other++; return; }
     try { const r=dec(b); if (typeof r.n!=="string"||typeof r.v!=="string") throw 0; S.responses[P.id][r.n.slice(0,60)]={v:r.v,c:r.c||""}; ok++; } catch { bad++; } });
   save(); $("#res-in").value="";
-  $("#res-msg").textContent = codes.length ? `Added ${ok}.` + (other?` ${other} belong to a different poll.`:"") + (bad?` ${bad} could not be read.`:"") : "No response codes found. They start with MP1.";
+  $("#res-msg").textContent = codes.length ? `Added ${ok}.` + (other?` ${other} belong to a different poll.`:"") + (bad?` ${bad} could not be read.`:"") : "No reply codes found. They start with MP1.";
   renderResults();
 };
-$("#res-clear").onclick = () => { if (S.sentPoll && confirm("Remove all responses for this poll?")) { S.responses[S.sentPoll.id]={}; save(); renderResults(); } };
+$("#res-clear").onclick = () => { if (S.sentPoll && confirm("Remove all replies for this poll?")) { S.responses[S.sentPoll.id]={}; save(); renderResults(); } };
 
-/* ---------- RESPOND (participant) ---------- */
+/* ---------- PARTICIPANT ---------- */
 let RP=null, votes=[];
+const NEXT={"":"y",y:"m",m:"n",n:""}, LABEL={"":"Tap to answer",y:"Works",m:"Maybe",n:"Can't"};
 function openRespond(data){
-  RP=data; votes=data.s.map(()=>null);
-  document.querySelector("nav").hidden=true; showView("respond");
-  document.querySelector("header p").textContent="Mark which times work for you, then send your answer back to the organiser.";
+  RP=data; votes=data.s.map(()=>"");
+  $("#switch").hidden=true; showView("respond");
+  $("#band-text").textContent="Tap each time to say whether it works for you, then send your reply code to the organiser.";
   $("#r-title").textContent = data.t;
-  $("#r-sub").textContent = `${data.o?data.o+" asks":"Please mark"} which times work for you. Duration: ${data.d} min.`;
+  $("#r-sub").textContent = `${data.o?data.o+" is looking for a time. ":""}Each option is ${data.d} minutes.`;
   tzOptions($("#r-tz"), LOCAL_TZ); $("#r-tz").onchange=renderRespond;
   $("#r-name").value = store.get("mp-name")||"";
   renderRespond();
 }
 function renderRespond(){
-  const tz=$("#r-tz").value, d=RP.d;
-  $("#r-rows").innerHTML = RP.s.map((m,i)=>{ const t=m*MIN;
-    return `<tr><td>${i+1}</td><td><b>${dayStr(t,tz)}, ${hm(t,tz)}–${hm(t+d*MIN,tz)}</b></td><td class="day">${dayStr(t,RP.z)}, ${hm(t,RP.z)} ${tzShort(RP.z)}</td>
-    <td><span class="vote" role="group">${[["y","Yes"],["m","If needed"],["n","No"]].map(([k,l])=>`<button class="${k}" data-v="${i}:${k}" aria-pressed="${votes[i]===k}">${l}</button>`).join("")}</span></td></tr>`; }).join("");
-  $$("[data-v]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.v.split(":"); votes[+i]=k; renderRespond(); });
+  const tz=$("#r-tz").value, d=RP.d, same=tz===RP.z;
+  $("#r-rows").innerHTML = RP.s.map((m,i)=>{ const t=m*MIN, v=votes[i];
+    return `<div class="opt ${v}" data-i="${i}" role="button" tabindex="0" aria-label="${dayStr(t,tz)} ${hm(t,tz)}: ${LABEL[v]}">
+      <div class="when"><b>${dayStr(t,tz)} · ${hm(t,tz)}–${hm(t+d*MIN,tz)}</b>${same?"":`<span>Organiser: ${dayStr(t,RP.z)}, ${hm(t,RP.z)} ${tzShort(RP.z)}</span>`}</div>
+      <div class="state">${LABEL[v]}</div></div>`; }).join("");
+  $$("#r-rows .opt").forEach(o=>{ const go=()=>{ const i=+o.dataset.i; votes[i]=NEXT[votes[i]]; renderRespond(); $(`#r-rows .opt[data-i="${i}"]`).focus(); };
+    o.onclick=go; o.onkeydown=e=>{ if (e.key===" "||e.key==="Enter"){ e.preventDefault(); go(); } }; });
 }
 $("#r-make").onclick = () => {
   const name=$("#r-name").value.trim(); if (!name){ toast("Please enter your name"); $("#r-name").focus(); return; }
   store.set("mp-name", name);
   const code = `MP1.${RP.id}.${enc({n:name,v:votes.map(v=>v||"n").join(""),c:$("#r-comment").value.trim()})}`;
   $("#r-code").value=code; $("#r-out").hidden=false;
-  if (RP.e){ const m=$("#r-mail"); m.hidden=false; m.href=`mailto:${encodeURIComponent(RP.e)}?subject=${encodeURIComponent("Availability: "+RP.t)}&body=${encodeURIComponent(`Hi${RP.o?" "+RP.o:""},\n\nMy availability for "${RP.t}":\n\n${code}\n\n(Paste this code into the Results tab of the meeting planner.)\n\n${name}`)}`; }
+  if (RP.e){ const m=$("#r-mail"); m.hidden=false; m.href=`mailto:${encodeURIComponent(RP.e)}?subject=${encodeURIComponent("Availability: "+RP.t)}&body=${encodeURIComponent(`Hi${RP.o?" "+RP.o:""},\n\nMy availability for "${RP.t}":\n\n${code}\n\n(Paste this code under "See answers" in the meeting planner.)\n\n${name}`)}`; }
 };
 
-$("#new-poll").onclick = () => {
-  const P=S.poll; if ((P.slots.length||P.days.length||P.title) && !confirm("Start a new poll? This clears the title and all days and times. Responses to earlier polls stay on the Results tab until you clear them.")) return;
-  S.poll={title:"",org:P.org,email:P.email,slots:[],days:[]}; save(); $("#poll-out").hidden=true; $("#poll-link").value=""; renderPoll(); toast("New poll started");
-};
+/* ---------- boot ---------- */
 $("#clear-all").onclick = () => {
-  if (!confirm("Remove everything this planner saved in this browser (your name, email, polls and responses)?")) return;
+  if (!confirm("Remove everything this planner saved in this browser (your name, email, polls and replies)?")) return;
   try { localStorage.removeItem("mp-state"); localStorage.removeItem("mp-name"); } catch {}
   history.replaceState(null,"",pageUrl()); location.reload();
 };
-/* ---------- boot ---------- */
 tzOptions($("#reftz"), S.refTz);
 $("#dur").value = S.dur;
 $("#reftz").onchange = e => { S.refTz=e.target.value; save(); renderPoll(); };
